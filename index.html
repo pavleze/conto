@@ -17,8 +17,21 @@
 <body>
 <main>
   <h1>Conto</h1>
-  <p>Aplikacija radi. Dodaj me na početni ekran.</p>
+
+  <section id="signed-out">
+    <p>Prijavi se da nastaviš.</p>
+    <button id="login" class="primary">Prijava preko Google-a</button>
+  </section>
+
+  <section id="signed-in" hidden>
+    <p class="who">Prijavljen/a: <strong id="who"></strong> · <button id="logout" class="link">Odjava</button></p>
+    <form id="form">
+      <input id="text" placeholder="Probni unos…" autocomplete="off">
+      <button class="primary">Dodaj</button>
+    </form>
+    <ul id="list"></ul>
+  </section>
 </main>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

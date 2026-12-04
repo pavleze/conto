@@ -1,5 +1,5 @@
-const CACHE = 'conto-v2';
-const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+const CACHE = 'conto-v3';
+const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'firebase.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -11,6 +11,23 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Firebase SDK module-i (gstatic): keširaj da app radi offline
+  if (url.hostname === 'www.gstatic.com') {
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
+  // Ostali tuđi pozivi (Firestore, Auth API) idu direktno na mrežu
+  if (url.origin !== location.origin) return;
+
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
 });
