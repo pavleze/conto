@@ -1,37 +1,26 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="sr-Latn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Conto</title>
+<meta name="description" content="Delite troškove na putovanjima. Evri i dinari, podela sa svima ili samo sa nekim, Smart Conto izmirenje.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Conto">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/app.js">
 </head>
 <body>
-<main>
-  <h1>Conto</h1>
-
-  <section id="signed-out">
-    <p>Prijavi se da nastaviš.</p>
-    <button id="login" class="primary">Prijava preko Google-a</button>
-  </section>
-
-  <section id="signed-in" hidden>
-    <p class="who">Prijavljen/a: <strong id="who"></strong> · <button id="logout" class="link">Odjava</button></p>
-    <form id="form">
-      <input id="text" placeholder="Probni unos…" autocomplete="off">
-      <button class="primary">Dodaj</button>
-    </form>
-    <ul id="list"></ul>
-  </section>
-</main>
-<script type="module" src="app.js"></script>
+<div id="app"><div class="splash"><img src="icons/icon-192.png" alt="" width="96" height="96"></div></div>
+<div id="chrome"></div>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,143 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs,
+  runTransaction, writeBatch, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { shortId } from './text.js';
+
+// Web config nije tajna; podatke štite pravila u firestore.rules.
+const app = initializeApp({
+  apiKey: 'AIzaSyCi4x2HF3QIG-tn3RfUprfCc77Nm9q6NC0',
+  authDomain: 'conto-73d0d.firebaseapp.com',
+  projectId: 'conto-73d0d',
+  storageBucket: 'conto-73d0d.firebasestorage.app',
+  messagingSenderId: '619544302778',
+  appId: '1:619544302778:web:e661fc7e02397281241e83',
+});
+const auth = getAuth(app);
+// Offline: upisi rade bez neta i sinhronizuju se kad se veza vrati.
+const db = initializeFirestore(app, {
+  ignoreUndefinedProperties: true,
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
+
+let onError = err => console.error(err);
+export function setErrorHandler(fn) { onError = fn; }
+// Upise ne čekamo (offline bi visili), ali greške prijavljujemo.
+const track = p => { p.catch(err => onError(err)); return p; };
+
+// ——— Auth ———
+const toUser = u => u && {
+  uid: u.uid,
+  name: u.displayName || u.email?.split('@')[0] || 'Ja',
+  email: u.email || '',
+  photo: u.photoURL || null,
+};
+export function onUser(cb) { return onAuthStateChanged(auth, u => cb(toUser(u))); }
+getRedirectResult(auth).catch(err => onError(err));
+
+export async function login() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    // Popup zna da bude blokiran (npr. iOS aplikacija sa početnog ekrana) -> redirect
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) {
+      await signInWithRedirect(auth, provider);
+    } else if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) {
+      throw e;
+    }
+  }
+}
+export const logout = () => signOut(auth);
+
+// ——— Podaci ———
+const withId = (d, opts = { serverTimestamps: 'estimate' }) => ({ id: d.id, ...d.data(opts) });
+export const newId = () => doc(collection(db, 'groups')).id;
+
+export function watchGroups(uid, cb) {
+  const q = query(collection(db, 'groups'), where('memberUids', 'array-contains', uid));
+  return onSnapshot(q, s => cb(s.docs.map(d => withId(d))), onError);
+}
+export function watchExpenses(gid, cb) {
+  return onSnapshot(collection(db, 'groups', gid, 'expenses'), s => cb(s.docs.map(d => withId(d))), err => {
+    if (err.code !== 'permission-denied') onError(err); // posle napuštanja grupe
+  });
+}
+export async function fetchGroup(gid) {
+  const s = await getDoc(doc(db, 'groups', gid));
+  return s.exists() ? withId(s) : null;
+}
+
+export function createGroup(data, user) {
+  const id = newId();
+  track(setDoc(doc(db, 'groups', id), {
+    ...data,
+    memberUids: [user.uid],
+    createdBy: user.uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  return id;
+}
+export function updateGroup(gid, patch) {
+  return track(updateDoc(doc(db, 'groups', gid), { ...patch, updatedAt: serverTimestamp() }));
+}
+export async function deleteGroup(gid) {
+  const ex = await getDocs(collection(db, 'groups', gid, 'expenses'));
+  const refs = ex.docs.map(d => d.ref);
+  for (let i = 0; i < refs.length; i += 400) {
+    const b = writeBatch(db);
+    refs.slice(i, i + 400).forEach(r => b.delete(r));
+    await b.commit();
+  }
+  await deleteDoc(doc(db, 'groups', gid));
+}
+
+export async function joinGroup(gid, memberId, user, name) {
+  const ref = doc(db, 'groups', gid);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw Object.assign(new Error('Grupa ne postoji.'), { code: 'not-found' });
+    const g = snap.data();
+    if (g.memberUids.includes(user.uid)) return;
+    const members = g.members.map(m => ({ ...m }));
+    const target = memberId && members.find(m => m.id === memberId && !m.uid);
+    if (target) target.uid = user.uid;
+    else members.push({ id: shortId(), name, uid: user.uid });
+    tx.update(ref, { members, memberUids: [...g.memberUids, user.uid] });
+  });
+}
+export async function leaveGroup(gid, uid) {
+  const ref = doc(db, 'groups', gid);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const g = snap.data();
+    tx.update(ref, {
+      members: g.members.map(m => (m.uid === uid ? { ...m, uid: null } : m)),
+      memberUids: g.memberUids.filter(u => u !== uid),
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export function saveExpense(gid, expense) {
+  const { id, createdAt, updatedAt, ...data } = expense;
+  if (id) {
+    // update zamenjuje ceo split objekat (setDoc merge bi zadržao stare ključeve)
+    track(updateDoc(doc(db, 'groups', gid, 'expenses', id), { ...data, to: data.to ?? null, updatedAt: serverTimestamp() }));
+    return id;
+  }
+  const newRef = doc(collection(db, 'groups', gid, 'expenses'));
+  track(setDoc(newRef, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  return newRef.id;
+}
+export function deleteExpense(gid, id) {
+  return track(deleteDoc(doc(db, 'groups', gid, 'expenses', id)));
+}
