@@ -1,6 +1,7 @@
 import { html, setHTML, delegate, navbar, avatar, icons, toast, errorText, haptic } from '../ui.js';
 import { firstName } from '../text.js';
 import { state } from '../state.js';
+import { groupTile } from '../icons.js';
 import { go } from '../nav.js';
 
 /** Pridruživanje grupi preko linka: #/join/<groupId> */
@@ -10,7 +11,7 @@ export function joinView({ id }) {
   function render() {
     const nav = navbar({ left: html`<button type="button" class="nav-back" data-act="home">${icons.back}<span>Putovanja</span></button>`, title: 'Poziv', always: true });
     if (error) {
-      setHTML(root, html`${nav}<main class="page"><div class="empty"><div class="empty-emoji">🔗</div><h2>Link ne radi</h2><p>${error}</p></div></main>`);
+      setHTML(root, html`${nav}<main class="page"><div class="empty"><div class="empty-icon">${icons.link}</div><h2>Link ne radi</h2><p>${error}</p></div></main>`);
       return;
     }
     if (!group) { setHTML(root, html`${nav}<main class="page"><div class="spinner"></div></main>`); return; }
@@ -19,7 +20,7 @@ export function joinView({ id }) {
     setHTML(root, html`${nav}
       <main class="page join">
         <div class="join-hero">
-          <div class="hero-emoji">${group.emoji || '✈️'}</div>
+          <div class="hero-tile">${groupTile(group, 76)}</div>
           <h1 class="large-title" style="margin:8px 0 0">${group.name}</h1>
           <p>Pozvan/a si da deliš troškove u ovoj grupi.</p>
         </div>

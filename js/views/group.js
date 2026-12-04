@@ -1,9 +1,9 @@
 import { html, setHTML, delegate, navbar, trackNavbar, avatar, icons, segmented, bindSegments, haptic } from '../ui.js';
 import { format, convert } from '../money.js';
 import { dayLabel, nPeople, nTransfers, nExpenses } from '../text.js';
-import { expenseShares } from '../balance.js';
+import { expenseTile, groupTile } from '../icons.js';
 import { state, subscribe } from '../state.js';
-import { summarize, sortedExpenses, memberById, nameOf, TOL } from '../model.js';
+import { summarize, sortedExpenses, memberById, nameOf, myEffect, expenseLines, TOL } from '../model.js';
 import { back } from '../nav.js';
 import { openExpenseSheet } from '../sheets/expense.js';
 import { openExpenseDetail } from '../sheets/detail.js';
@@ -18,38 +18,11 @@ export function groupView({ id }) {
   const group = () => state.groups.get(id);
   const uid = () => state.user.uid;
 
-  function mineLine(g, e, meId) {
-    if (!meId) return null;
-    if (e.type === 'payment') {
-      if (e.paidBy === meId) return { cls: '', text: 'ti si dao/la' };
-      if (e.to === meId) return { cls: '', text: 'ti si primio/la' };
-      return { cls: 'muted', text: 'ne odnosi se na tebe' };
-    }
-    const { shares } = expenseShares(e);
-    const mine = shares[meId] || 0;
-    if (e.paidBy === meId) {
-      const lent = e.amount - mine;
-      return lent > 0 ? { cls: 'pos', text: `dobijaš ${format(lent, e.currency)}` } : { cls: 'muted', text: 'samo tvoje' };
-    }
-    if (mine > 0) return { cls: 'neg', text: `duguješ ${format(mine, e.currency)}` };
-    return { cls: 'muted', text: 'ne učestvuješ' };
-  }
-
   function expenseRow(g, e, meId) {
-    const label = x => nameOf(g, x, uid());
-    const mine = mineLine(g, e, meId);
-    let title, sub;
-    if (e.type === 'payment') {
-      title = `${label(e.paidBy)} → ${label(e.to)}`;
-      sub = 'Izmirenje';
-    } else {
-      const n = e.split?.members?.length || 0;
-      const who = `Platio/la ${e.paidBy === meId ? 'ti' : label(e.paidBy)}`;
-      sub = `${who} · ${n === g.members.length ? 'svi' : nPeople(n)}`;
-      title = e.title;
-    }
+    const { title, sub } = expenseLines(g, e, uid());
+    const mine = myEffect(e, meId);
     return html`<button type="button" class="row tappable exp-row" data-act="open-exp" data-id="${e.id}">
-      <div class="tile sm">${e.type === 'payment' ? '💸' : e.emoji || '🧾'}</div>
+      ${expenseTile(e, 40)}
       <div class="row-main"><div class="row-title">${title}</div><div class="row-sub">${sub}</div></div>
       <div class="row-end"><span class="exp-total">${format(e.amount, e.currency)}</span>${mine ? html`<span class="exp-mine ${mine.cls}">${mine.text}</span>` : ''}</div>
     </button>`;
@@ -57,7 +30,7 @@ export function groupView({ id }) {
 
   function expensesTab(g, list, meId) {
     if (!list.length) {
-      return html`<div class="empty"><div class="empty-emoji">🧾</div><h2>Još nema troškova</h2><p>Dodaj prvi trošak: ko je platio, koliko i za koga.</p></div>`;
+      return html`<div class="empty"><div class="empty-icon">${icons.receipt}</div><h2>Još nema troškova</h2><p>Dodaj prvi trošak: ko je platio, koliko i za koga.</p></div>`;
     }
     const days = new Map();
     for (const e of sortedExpenses(list)) {
@@ -91,7 +64,7 @@ export function groupView({ id }) {
             <div class="tr-avatars">${avatar(memberById(g, t.from), 30)}<span class="arrow">${icons.arrow}</span>${avatar(memberById(g, t.to), 30)}</div>
             <div class="row-main"><div class="tr-names">${label(t.from)} → ${label(t.to)}</div><div class="tr-amt">${fmt(t.amount)}</div></div>
             <button type="button" class="pill-btn" data-act="settle" data-from="${t.from}" data-to="${t.to}" data-amount="${t.amount}">Izmiri</button>
-          </div>`)}</div>` : html`<div class="settled-note"><b>🎉</b>Svi su izmireni</div>`}
+          </div>`)}</div>` : html`<div class="settled-note"><span class="settled-icon">${icons.checkBold}</span>Svi su izmireni</div>`}
         ${s.smartOn && s.pair.length > s.smart.length ? html`<div class="smart-gain">${icons.sparkles}${nTransfers(s.smart.length)} umesto ${s.pair.length}</div>` : ''}
       </section>
 
@@ -121,7 +94,7 @@ export function groupView({ id }) {
         <section class="card balance-card">
           ${segmented('disp', [['EUR', '€'], ['RSD', 'RSD']], disp, 'seg-sm')}
           <div class="bc-label">${pos ? 'Tebi duguju' : neg ? 'Ti duguješ' : 'Tvoje stanje'}</div>
-          <div class="bc-amount ${pos ? 'amount-pos' : neg ? 'amount-neg' : 'settled'}">${pos || neg ? fmt(Math.abs(s.myNet)) : 'Izmireno ✓'}</div>
+          <div class="bc-amount ${pos ? 'amount-pos' : neg ? 'amount-neg' : 'settled'}">${pos || neg ? fmt(Math.abs(s.myNet)) : html`Izmireno ${icons.checkBold}`}</div>
           <div class="bc-stats">
             <div><span>Ukupno potrošeno</span><strong>${fmt(s.spent)}</strong></div>
             <div><span>Tvoj udeo</span><strong>${fmt(s.myShare)}</strong></div>
@@ -137,7 +110,7 @@ export function groupView({ id }) {
     const g = group();
     if (!g) {
       setHTML(root, html`${navbar({ left: html`<button type="button" class="nav-back" data-act="back">${icons.back}<span>Putovanja</span></button>`, always: true })}
-        <main class="page">${state.groupsLoaded ? html`<div class="empty"><div class="empty-emoji">🔍</div><h2>Grupa nije pronađena</h2><p>Možda je obrisana ili više nisi član.</p></div>` : html`<div class="spinner"></div>`}</main>`);
+        <main class="page">${state.groupsLoaded ? html`<div class="empty"><div class="empty-icon">${icons.search}</div><h2>Grupa nije pronađena</h2><p>Možda je obrisana ili više nisi član.</p></div>` : html`<div class="spinner"></div>`}</main>`);
       setHTML(chrome, '');
       return;
     }
@@ -158,7 +131,7 @@ export function groupView({ id }) {
       })}
       <main class="page">
         <section class="group-hero">
-          <div class="hero-emoji">${g.emoji || '✈️'}</div>
+          <div class="hero-tile">${groupTile(g, 76)}</div>
           <h1 class="large-title" data-large>${g.name}</h1>
           <button type="button" class="member-stack" data-act="settings">
             <span class="av-stack">${g.members.slice(0, 5).map(m => avatar(m, 26))}</span>

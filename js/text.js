@@ -62,38 +62,37 @@ export function hash(s) {
   return h >>> 0;
 }
 export const avatarColor = id => AVATAR[hash(id) % AVATAR.length];
-const TILE = ['#FFE8CC', '#FFD9E1', '#EEDCF8', '#DCDBF7', '#D6E9FF', '#D3F1F6', '#D8F5DF', '#F1E7DB', '#FFF4CC'];
-export const tileColor = id => TILE[hash(id) % TILE.length];
 
-// ——— Kategorije: emoji se bira sam po nazivu troška ———
-const fold = s => s.toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const normEmail = s => String(s || '').trim().toLowerCase();
+export const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
 
-const CATEGORIES = [
-  ['🍽️', 'restoran ručak večera doručak hrana pica pizza burger kafana roštilj ćevapi pljeskavica obrok večeru ručku'],
-  ['🛒', 'market prodavnica namirnice maxi idea lidl supermarket shop pekara'],
-  ['☕', 'kafa kafić coffee espresso kapućino'],
-  ['🍺', 'pivo piće bar klub vino koktel rakija žurka izlazak'],
-  ['🏨', 'hotel smeštaj apartman airbnb booking hostel soba vila'],
-  ['⛽', 'gorivo benzin dizel pumpa nafta'],
-  ['🅿️', 'parking putarina'],
-  ['🚕', 'taksi taxi uber bolt prevoz'],
-  ['✈️', 'let avion aerodrom flight'],
-  ['🚌', 'autobus bus voz metro tramvaj trajekt'],
-  ['🚗', 'rent auto kola'],
-  ['🎿', 'ski skipas žičara staza snoubord oprema'],
-  ['🎟️', 'ulaz ulaznica karte karta muzej koncert bioskop izlet tura festival'],
-  ['🛍️', 'šoping suvenir poklon odeća'],
-  ['💊', 'apoteka lek lekovi doktor'],
-  ['🍦', 'sladoled kolač torta poslastičarnica'],
-].map(([emoji, words]) => [emoji, words.split(' ').map(fold)]);
+// ——— Kategorija troška se bira sama po nazivu ———
+const fold = s => s.toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-export function guessEmoji(title) {
+const KEYWORDS = [
+  ['food', 'restoran ručak večera doručak hrana pica pizza burger kafana roštilj ćevapi pljeskavica obrok večeru ručku'],
+  ['groceries', 'market prodavnica namirnice maxi idea lidl supermarket shop pekara'],
+  ['coffee', 'kafa kafić coffee espresso kapućino'],
+  ['drinks', 'pivo piće bar klub vino koktel rakija žurka izlazak'],
+  ['lodging', 'hotel smeštaj apartman airbnb booking hostel soba vila'],
+  ['fuel', 'gorivo benzin dizel pumpa nafta'],
+  ['parking', 'parking putarina'],
+  ['taxi', 'taksi taxi uber bolt'],
+  ['flight', 'let avion aerodrom flight'],
+  ['bus', 'autobus bus voz metro tramvaj trajekt prevoz'],
+  ['car', 'rent auto kola'],
+  ['ski', 'ski skipas žičara staza snoubord oprema'],
+  ['tickets', 'ulaz ulaznica karte karta muzej koncert bioskop izlet tura festival'],
+  ['shopping', 'šoping suvenir odeća'],
+  ['gift', 'poklon pokloni'],
+  ['health', 'apoteka lek lekovi doktor'],
+  ['dessert', 'sladoled kolač torta poslastičarnica'],
+].map(([key, words]) => [key, words.split(' ').map(fold)]);
+
+export function guessCategory(title) {
   const words = fold(title || '').split(/[^a-z0-9]+/).filter(Boolean);
-  for (const [emoji, keys] of CATEGORIES) {
-    if (words.some(w => keys.some(k => (k.length >= 4 ? w.startsWith(k) : w === k)))) return emoji;
+  for (const [key, keys] of KEYWORDS) {
+    if (words.some(w => keys.some(k => (k.length >= 4 ? w.startsWith(k) : w === k)))) return key;
   }
-  return '🧾';
+  return 'other';
 }
-
-export const EXPENSE_EMOJIS = ['🧾', '🍽️', '🛒', '☕', '🍺', '🍷', '🏨', '⛽', '🅿️', '🚕', '✈️', '🚌', '🚗', '🎿', '🎟️', '🛍️', '💊', '🍦', '🍕', '🥐', '🏖️', '⛷️', '🎁', '📱', '🧺', '🔧', '🎳', '🎤', '🚤', '💡', '🏠', '💸'];
-export const GROUP_EMOJIS = ['✈️', '⛷️', '🏖️', '🏔️', '🏕️', '🚗', '🏝️', '🌍', '🎉', '🏠', '🍻', '🗺️', '🌴', '🏙️', '🎒', '❄️', '☀️', '🚐', '⛵', '🎿', '🌉', '🎂', '⚽', '🍕'];

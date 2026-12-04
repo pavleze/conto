@@ -7,7 +7,7 @@ import {
   collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs,
   runTransaction, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { shortId } from './text.js';
+import { shortId, normEmail } from './text.js';
 
 // Web config nije tajna; podatke štite pravila u firestore.rules.
 const app = initializeApp({
@@ -37,7 +37,24 @@ const toUser = u => u && {
   email: u.email || '',
   photo: u.photoURL || null,
 };
-export function onUser(cb) { return onAuthStateChanged(auth, u => cb(toUser(u))); }
+export function onUser(cb) {
+  return onAuthStateChanged(auth, u => {
+    const user = toUser(u);
+    if (user?.email) saveProfile(user);
+    cb(user);
+  });
+}
+
+// Javni profil po email-u, da bi drugi mogli da te dodaju u grupu preko mejla.
+function saveProfile(user) {
+  setDoc(doc(db, 'profiles', user.email), {
+    uid: user.uid, name: user.name, photo: user.photo, updatedAt: serverTimestamp(),
+  }).catch(() => {});
+}
+export async function findProfile(email) {
+  const s = await getDoc(doc(db, 'profiles', normEmail(email)));
+  return s.exists() ? s.data() : null;
+}
 getRedirectResult(auth).catch(err => onError(err));
 
 export async function login() {
@@ -78,7 +95,7 @@ export function createGroup(data, user) {
   const id = newId();
   track(setDoc(doc(db, 'groups', id), {
     ...data,
-    memberUids: [user.uid],
+    memberUids: [...new Set([user.uid, ...(data.memberUids || [])])],
     createdBy: user.uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -108,11 +125,42 @@ export async function joinGroup(gid, memberId, user, name) {
     if (g.memberUids.includes(user.uid)) return;
     const members = g.members.map(m => ({ ...m }));
     const target = memberId && members.find(m => m.id === memberId && !m.uid);
-    if (target) target.uid = user.uid;
-    else members.push({ id: shortId(), name, uid: user.uid });
-    tx.update(ref, { members, memberUids: [...g.memberUids, user.uid] });
+    const email = normEmail(user.email) || null;
+    if (target) Object.assign(target, { uid: user.uid, photo: user.photo || target.photo || null, email: target.email || email });
+    else members.push({ id: shortId(), name, uid: user.uid, email, photo: user.photo || null });
+    tx.update(ref, {
+      members,
+      memberUids: [...g.memberUids, user.uid],
+      invitedEmails: (g.invitedEmails || []).filter(e => e !== email),
+    });
   });
 }
+// Grupe u koje je neko pozvao moj email (pre nego što sam imao nalog)
+export function watchInvites(email, cb) {
+  const q = query(collection(db, 'groups'), where('invitedEmails', 'array-contains', email));
+  return onSnapshot(q, s => cb(s.docs.map(d => withId(d))), () => {});
+}
+export async function claimInvite(gid, user) {
+  const ref = doc(db, 'groups', gid);
+  const email = normEmail(user.email);
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return null;
+    const g = snap.data();
+    if (g.memberUids.includes(user.uid)) return null;
+    const members = g.members.map(m => ({ ...m }));
+    const target = members.find(m => m.email === email && !m.uid);
+    if (target) Object.assign(target, { uid: user.uid, photo: user.photo || target.photo || null });
+    else members.push({ id: shortId(), name: user.name.split(' ')[0], uid: user.uid, email, photo: user.photo || null });
+    tx.update(ref, {
+      members,
+      memberUids: [...g.memberUids, user.uid],
+      invitedEmails: (g.invitedEmails || []).filter(e => e !== email),
+    });
+    return g.name;
+  });
+}
+
 export async function leaveGroup(gid, uid) {
   const ref = doc(db, 'groups', gid);
   await runTransaction(db, async tx => {

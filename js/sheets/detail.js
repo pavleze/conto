@@ -6,6 +6,7 @@ import { memberById, nameOf } from '../model.js';
 import { state } from '../state.js';
 import { openExpenseSheet } from './expense.js';
 import { openSettle } from './settle.js';
+import { expenseTile, categoryOf, categoryLabel } from '../icons.js';
 
 const MODE_LABEL = { equal: 'jednako', exact: 'po iznosima', shares: 'po udelima' };
 
@@ -31,10 +32,10 @@ export function openExpenseDetail({ group, expense }) {
 
   setHTML(sheet.body, html`
     <div class="detail-hero">
-      <div class="emoji">${isPay ? '💸' : expense.emoji || '🧾'}</div>
+      <div class="hero-tile">${expenseTile(expense, 64)}</div>
       <h3>${isPay ? `${label(expense.paidBy)} → ${label(expense.to)}` : expense.title}</h3>
       <div class="big">${format(expense.amount, expense.currency)}</div>
-      <div class="meta">${shortDate(expense.date)}${foreign ? ` · ≈ ${format(convert(expense.amount, expense.currency, base, expense.rate), base)}` : ''}</div>
+      <div class="meta">${isPay ? '' : `${categoryLabel(categoryOf(expense))} · `}${shortDate(expense.date)}${foreign ? ` · ≈ ${format(convert(expense.amount, expense.currency, base, expense.rate), base)}` : ''}</div>
     </div>
     ${isPay ? html`
       <div class="list">

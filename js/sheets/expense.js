@@ -1,9 +1,10 @@
 import { openSheet, html, setHTML, segmented, bindSegments, delegate, avatar, icons, haptic, toast, confirmAction } from '../ui.js';
 import { parseAmount, toInput, format, convert, allocate, DEFAULT_RATE } from '../money.js';
-import { todayStr, guessEmoji, EXPENSE_EMOJIS, nPeople } from '../text.js';
+import { todayStr, guessCategory, nPeople } from '../text.js';
+import { categoryOf, categoryTile } from '../icons.js';
 import { meIn, nameOf } from '../model.js';
 import { state } from '../state.js';
-import { pickEmoji } from './emoji.js';
+import { pickCategory } from './icon-picker.js';
 
 /** Novi trošak ili izmena postojećeg. */
 export function openExpenseSheet({ group, expense = null }) {
@@ -19,8 +20,8 @@ export function openExpenseSheet({ group, expense = null }) {
     amountStr: expense ? toInput(expense.amount, expense.currency) : '',
     currency: expense?.currency || group.base || 'EUR',
     title: expense?.title || '',
-    emoji: expense?.emoji || '🧾',
-    emojiManual: editing,
+    category: expense ? categoryOf(expense) : 'other',
+    categoryManual: editing,
     date: expense?.date || todayStr(),
     paidBy: expense?.paidBy || me?.id || members[0].id,
     mode: initialMode,
@@ -42,7 +43,7 @@ export function openExpenseSheet({ group, expense = null }) {
 
   setHTML(sheet.body, html`
     <div class="card amount-hero">
-      <button type="button" class="emoji-btn" data-act="emoji" aria-label="Izaberi ikonicu">${st.emoji}</button>
+      <button type="button" class="tile-btn" data-act="category" aria-label="Izaberi kategoriju">${categoryTile(st.category, 60)}</button>
       <div class="amount-input-wrap">
         <input class="amount-input" data-f="amount" inputmode="decimal" placeholder="0" value="${st.amountStr}" autocomplete="off" aria-label="Iznos">
         <div class="amount-sub num" data-out="conv"></div>
@@ -67,7 +68,7 @@ export function openExpenseSheet({ group, expense = null }) {
 
   function renderPayers() {
     setHTML($('[data-out="payers"]'), members.map(m => html`
-      <button type="button" class="chip" data-act="payer" data-id="${m.id}" aria-pressed="${m.id === st.paidBy}">
+      <button type="button" class="chip" data-act="payer" data-id="${m.id}" aria-pressed="${String(m.id === st.paidBy)}">
         ${avatar(m, 40)}<span>${label(m.id)}</span>
       </button>`));
   }
@@ -84,7 +85,7 @@ export function openExpenseSheet({ group, expense = null }) {
     const rows = members.map((m, i) => {
       if (st.mode === 'equal') {
         const on = st.selected.has(m.id);
-        return html`<button type="button" class="row tappable split-row ${on ? 'on' : ''}" data-act="toggle" data-id="${m.id}" aria-pressed="${on}">
+        return html`<button type="button" class="row tappable split-row ${on ? 'on' : ''}" data-act="toggle" data-id="${m.id}" aria-pressed="${String(on)}">
           ${avatar(m, 32)}<div class="row-main"><div class="row-title">${label(m.id)}</div></div>
           ${on && total ? html`<span class="split-amt">${format(parts[i], st.currency)}</span>` : ''}
           <span class="check">${icons.check}</span></button>`;
@@ -122,7 +123,7 @@ export function openExpenseSheet({ group, expense = null }) {
     const sum = w.reduce((a, b) => a + b, 0);
     if (!(total > 0)) return { ok: false, text: 'Prvo unesi iznos' };
     const diff = total - sum;
-    if (diff === 0 && count) return { ok: true, text: '✓ Sve je podeljeno', good: true };
+    if (diff === 0 && count) return { ok: true, text: 'Sve je podeljeno', good: true };
     if (diff > 0) return { ok: false, text: `Preostalo: ${format(diff, st.currency)}` };
     return { ok: false, text: `Previše za ${format(-diff, st.currency)}` };
   }
@@ -152,6 +153,12 @@ export function openExpenseSheet({ group, expense = null }) {
     ids.forEach((m, i) => { st.exact[m.id] = toInput(parts[i], st.currency); });
   }
 
+  function setCategory(k) {
+    if (k === st.category) return;
+    st.category = k;
+    setHTML($('[data-act="category"]'), categoryTile(k, 60));
+  }
+
   renderPayers();
   renderSplit();
 
@@ -163,7 +170,7 @@ export function openExpenseSheet({ group, expense = null }) {
       if (st.mode === 'exact') renderStatus(); else renderSplit();
     } else if (t.dataset.f === 'title') {
       st.title = t.value;
-      if (!st.emojiManual) { st.emoji = guessEmoji(st.title); $('[data-act="emoji"]').textContent = st.emoji; }
+      if (!st.categoryManual) setCategory(guessCategory(st.title));
     } else if (t.dataset.f === 'date') {
       st.date = t.value;
     } else if (t.dataset.exact) {
@@ -195,9 +202,9 @@ export function openExpenseSheet({ group, expense = null }) {
     },
     inc: t => { st.shares[t.dataset.id] = Math.min(99, (st.shares[t.dataset.id] || 0) + 1); haptic(); renderSplit(); },
     dec: t => { st.shares[t.dataset.id] = Math.max(0, (st.shares[t.dataset.id] || 0) - 1); haptic(); renderSplit(); },
-    emoji: async () => {
-      const e = await pickEmoji(EXPENSE_EMOJIS, st.emoji);
-      if (e) { st.emoji = e; st.emojiManual = true; $('[data-act="emoji"]').textContent = e; }
+    category: async () => {
+      const k = await pickCategory(st.category);
+      if (k) { st.categoryManual = true; setCategory(k); }
     },
     delete: async () => {
       if (!(await confirmAction({ title: 'Obrisati trošak?', message: 'Stanja svih članova će se preračunati.', label: 'Obriši trošak' }))) return;
@@ -224,7 +231,7 @@ export function openExpenseSheet({ group, expense = null }) {
     const data = {
       type: 'expense',
       title: st.title.trim() || 'Trošak',
-      emoji: st.emoji,
+      category: st.category,
       amount: total,
       currency: st.currency,
       rate: rateFor(st.currency),

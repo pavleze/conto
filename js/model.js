@@ -1,7 +1,7 @@
 // Izvedeni podaci za prikaz: ko sam ja u grupi, stanja, Smart Conto uplate.
-import { computeBalances, pairwiseDebts, simplify } from './balance.js';
-import { convert, CURRENCIES } from './money.js';
-import { ms } from './text.js';
+import { computeBalances, pairwiseDebts, simplify, expenseShares } from './balance.js';
+import { convert, format, CURRENCIES } from './money.js';
+import { ms, nPeople } from './text.js';
 
 export const TOL = 1; // 1 cent / 1 dinar se smatra izmirenim (ostatak od konverzije)
 
@@ -44,4 +44,34 @@ export function sortedExpenses(list = []) {
 
 export function inviteUrl(gid) {
   return `${location.origin}${location.pathname}#/join/${gid}`;
+}
+
+/** Kako se trošak odnosi na mene: { cls, text } za sitni red ispod iznosa. */
+export function myEffect(e, meId) {
+  if (!meId) return null;
+  if (e.type === 'payment') {
+    if (e.paidBy === meId) return { cls: '', text: 'ti si dao/la' };
+    if (e.to === meId) return { cls: '', text: 'ti si primio/la' };
+    return { cls: 'muted', text: 'ne odnosi se na tebe' };
+  }
+  const mine = expenseShares(e).shares[meId] || 0;
+  if (e.paidBy === meId) {
+    const lent = e.amount - mine;
+    return lent > 0 ? { cls: 'pos', text: `dobijaš ${format(lent, e.currency)}` } : { cls: 'muted', text: 'samo tvoje' };
+  }
+  if (mine > 0) return { cls: 'neg', text: `duguješ ${format(mine, e.currency)}` };
+  return { cls: 'muted', text: 'ne učestvuješ' };
+}
+
+/** Naslov i podnaslov reda troška. */
+export function expenseLines(g, e, uid, { withGroup = false } = {}) {
+  const me = meIn(g, uid);
+  const label = id => nameOf(g, id, uid);
+  if (e.type === 'payment') {
+    return { title: `${label(e.paidBy)} → ${label(e.to)}`, sub: withGroup ? `${g.name} · izmirenje` : 'Izmirenje' };
+  }
+  const n = e.split?.members?.length || 0;
+  const who = `Platio/la ${e.paidBy === me?.id ? 'ti' : label(e.paidBy)}`;
+  const scope = n === g.members.length ? 'svi' : nPeople(n);
+  return { title: e.title, sub: withGroup ? `${g.name} · ${who}` : `${who} · ${scope}` };
 }

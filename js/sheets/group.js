@@ -1,10 +1,11 @@
 import { openSheet, html, setHTML, segmented, bindSegments, delegate, avatar, icons, toast, confirmAction, errorText } from '../ui.js';
 import { DEFAULT_RATE } from '../money.js';
-import { shortId, firstName, GROUP_EMOJIS } from '../text.js';
+import { shortId, firstName, isEmail, normEmail, cap } from '../text.js';
 import { inviteUrl } from '../model.js';
+import { groupIconOf, groupTile } from '../icons.js';
 import { state } from '../state.js';
 import { go } from '../nav.js';
-import { pickEmoji } from './emoji.js';
+import { pickGroupIcon } from './icon-picker.js';
 
 export async function shareInvite(group) {
   const url = inviteUrl(group.id);
@@ -24,6 +25,9 @@ export async function shareInvite(group) {
 
 const rateStr = r => String(Math.round(r * 100) / 100).replace('.', ',');
 const parseRate = s => Number(String(s).replace(/\s/g, '').replace(',', '.'));
+const fold = s => s.trim().toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const sameName = (a, b) => !!a.trim() && fold(a) === fold(b);
+const nameFromEmail = e => cap(e.split('@')[0].split(/[._-]/)[0]);
 
 /** Novo putovanje (bez group) ili podešavanja postojećeg. */
 export function openGroupSheet({ group = null } = {}) {
@@ -37,14 +41,18 @@ export function openGroupSheet({ group = null } = {}) {
   }
   const st = {
     name: group?.name || '',
-    emoji: group?.emoji || '✈️',
+    icon: groupIconOf(group),
     base: group?.base || 'EUR',
     rateStr: rateStr(group?.rate || DEFAULT_RATE),
     smart: group ? group.smart !== false : true,
-    members: group ? group.members.map(m => ({ ...m })) : [{ id: shortId(), name: firstName(user.name), uid: user.uid }],
+    members: group
+      ? group.members.map(m => ({ ...m }))
+      : [{ id: shortId(), name: firstName(user.name), uid: user.uid, email: normEmail(user.email) || null, photo: user.photo || null }],
     newName: '',
+    adding: false,
   };
-  const initial = JSON.stringify(st);
+  const snapshot = () => JSON.stringify({ ...st, newName: '', adding: false });
+  const initial = snapshot();
   const isCreator = group?.createdBy === user.uid;
 
   const sheet = openSheet({
@@ -52,18 +60,18 @@ export function openGroupSheet({ group = null } = {}) {
     done: creating ? 'Napravi' : 'Sačuvaj',
     doneDisabled: creating,
     onDone: save,
-    beforeClose: async () => JSON.stringify(st) === initial || confirmAction({ title: 'Odbaciti izmene?', label: 'Odbaci izmene' }),
+    beforeClose: async () => snapshot() === initial || confirmAction({ title: 'Odbaciti izmene?', label: 'Odbaci izmene' }),
   });
 
   setHTML(sheet.body, html`
     <div class="card amount-hero">
-      <button type="button" class="emoji-btn" data-act="emoji" aria-label="Izaberi ikonicu">${st.emoji}</button>
+      <button type="button" class="tile-btn" data-act="icon" aria-label="Izaberi ikonicu">${groupTile(st.icon, 60)}</button>
       <div class="amount-input-wrap"><input class="amount-input" style="font-size:26px;line-height:34px" data-f="name" placeholder="Npr. Kopaonik" value="${st.name}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Naziv"></div>
     </div>
 
     <h3 class="section-header">Ljudi</h3>
     <div class="list" data-out="members"></div>
-    <p class="section-footer">Dodaj sve sa putovanja, i one bez aplikacije. Ostali se pridružuju preko linka i biraju svoje ime.</p>
+    <p class="section-footer">Upiši ime ili email. Ko ima Conto nalog odmah vidi grupu, a ko nema videće je čim se prijavi tim mejlom. Ili im pošalji link za poziv.</p>
 
     <h3 class="section-header">Valuta</h3>
     <div class="list">
@@ -81,7 +89,7 @@ export function openGroupSheet({ group = null } = {}) {
 
     ${creating ? '' : html`
       <div class="list" style="margin-top:32px">
-        <button type="button" class="row tappable action" data-act="invite"><span class="row-icon">${icons.share}</span><div class="row-main">Pozovi prijatelje</div></button>
+        <button type="button" class="row tappable action" data-act="invite"><span class="row-icon">${icons.share}</span><div class="row-main">Pošalji link za poziv</div></button>
       </div>
       <div class="list" style="margin-top:24px">
         ${group.memberUids.length > 1 ? html`<button type="button" class="row tappable destructive" data-act="leave">Napusti grupu</button>` : ''}
@@ -91,32 +99,73 @@ export function openGroupSheet({ group = null } = {}) {
 
   const $ = sel => sheet.body.querySelector(sel);
 
+  function memberTag(m) {
+    if (m.uid === user.uid) return html`<span class="tag tint">Ti</span>`;
+    if (m.uid) return html`<span class="tag">u aplikaciji</span>`;
+    if (m.email) return html`<span class="tag warn">čeka prijavu</span>`;
+    return '';
+  }
+
   function renderMembers() {
+    const val = st.newName.trim();
     setHTML($('[data-out="members"]'), html`
       ${st.members.map((m, i) => html`
         <div class="row member-edit">
           ${avatar(m, 32)}
-          <input data-member="${i}" value="${m.name}" maxlength="30" placeholder="Ime" aria-label="Ime">
-          ${m.uid === user.uid ? html`<span class="tag tint">Ti</span>` : m.uid ? html`<span class="tag">u aplikaciji</span>` : ''}
+          <div class="row-main">
+            <input data-member="${i}" value="${m.name}" maxlength="30" placeholder="Ime" aria-label="Ime">
+            ${m.email ? html`<div class="row-sub member-email">${m.email}</div>` : ''}
+          </div>
+          ${memberTag(m)}
           ${m.uid !== user.uid && !used.has(m.id) ? html`<button type="button" class="remove-btn" data-act="remove" data-i="${i}" aria-label="Ukloni">${icons.minusCircle}</button>` : ''}
         </div>`)}
       <div class="row member-edit">
-        <span class="av" style="--s:32px;--c:var(--fill);color:var(--tint)">${icons.plus}</span>
-        <input data-f="new" value="${st.newName}" placeholder="Dodaj osobu" maxlength="30" enterkeyhint="done" aria-label="Ime nove osobe">
-        <button type="button" class="pill-btn" data-act="add" ${st.newName.trim() ? '' : 'hidden'}>Dodaj</button>
+        <span class="av add-av">${isEmail(val) ? icons.mail : icons.plus}</span>
+        <div class="row-main"><input data-f="new" value="${st.newName}" placeholder="Ime ili email" maxlength="80" enterkeyhint="done" autocapitalize="words" autocomplete="off" aria-label="Ime ili email nove osobe"></div>
+        <button type="button" class="pill-btn" data-act="add" ${val && !st.adding ? '' : 'hidden'}>${st.adding ? 'Tražim…' : 'Dodaj'}</button>
       </div>`);
   }
 
   function valid() {
-    return st.name.trim() && st.members.every(m => m.name.trim()) && parseRate(st.rateStr) > 0;
+    return st.name.trim() && st.members.every(m => m.name.trim()) && parseRate(st.rateStr) > 0 && !st.adding;
   }
   const refresh = () => sheet.setDoneEnabled(!!valid());
 
-  function addMember() {
-    const name = st.newName.trim();
-    if (!name) return;
-    st.members.push({ id: shortId(), name, uid: null });
-    st.newName = '';
+  async function addMember() {
+    const value = st.newName.trim();
+    if (!value || st.adding) return;
+    if (!isEmail(value)) {
+      st.members.push({ id: shortId(), name: value.slice(0, 30), uid: null, email: null });
+      st.newName = '';
+      renderMembers();
+      $('[data-f="new"]').focus();
+      refresh();
+      return;
+    }
+    const email = normEmail(value);
+    if (st.members.some(m => m.email === email)) { toast('Ta osoba je već u grupi', 'error'); return; }
+    st.adding = true;
+    renderMembers();
+    refresh();
+    let profile = null;
+    try { profile = await state.be.findProfile(email); } catch { profile = null; }
+    st.adding = false;
+    if (profile && st.members.some(m => m.uid === profile.uid)) {
+      toast('Ta osoba je već u grupi', 'error');
+    } else {
+      const name = profile ? firstName(profile.name) : nameFromEmail(email);
+      // Ako u grupi već postoji „Marko” bez naloga, poveži mejl s njim da troškovi ostanu njegovi.
+      const twins = st.members.filter(m => !m.uid && !m.email && sameName(m.name, name));
+      const link = { uid: profile?.uid || null, email, photo: profile?.photo || null };
+      if (twins.length === 1) {
+        Object.assign(twins[0], link);
+        toast(`Povezano sa „${twins[0].name}”${profile ? '' : ' — videće grupu čim se prijavi'}`);
+      } else {
+        st.members.push({ id: shortId(), name, ...link });
+        toast(profile ? `${name} ima Conto i biće dodat/a odmah` : 'Pozvan/a — videće grupu čim se prijavi');
+      }
+      st.newName = '';
+    }
     renderMembers();
     $('[data-f="new"]').focus();
     refresh();
@@ -128,7 +177,9 @@ export function openGroupSheet({ group = null } = {}) {
     else if (t.dataset.f === 'rate') st.rateStr = t.value;
     else if (t.dataset.f === 'new') {
       st.newName = t.value;
-      t.parentElement.querySelector('[data-act="add"]').hidden = !t.value.trim();
+      const row = t.closest('.member-edit');
+      row.querySelector('[data-act="add"]').hidden = !t.value.trim();
+      setHTML(row.querySelector('.add-av'), isEmail(t.value) ? icons.mail : icons.plus);
     } else if (t.dataset.member) st.members[Number(t.dataset.member)].name = t.value;
     refresh();
   });
@@ -143,9 +194,9 @@ export function openGroupSheet({ group = null } = {}) {
   bindSegments(sheet.body, { base: v => { st.base = v; } });
 
   delegate(sheet.body, {
-    emoji: async () => {
-      const e = await pickEmoji(GROUP_EMOJIS, st.emoji);
-      if (e) { st.emoji = e; $('[data-act="emoji"]').textContent = e; }
+    icon: async () => {
+      const k = await pickGroupIcon(st.icon);
+      if (k) { st.icon = k; setHTML($('[data-act="icon"]'), groupTile(k, 60)); }
     },
     add: addMember,
     remove: t => { st.members.splice(Number(t.dataset.i), 1); renderMembers(); refresh(); },
@@ -192,14 +243,19 @@ export function openGroupSheet({ group = null } = {}) {
 
   function save() {
     if (!valid()) return;
-    const members = st.members.map(m => ({ id: m.id, name: m.name.trim(), uid: m.uid || null }));
+    const members = st.members.map(m => ({
+      id: m.id, name: m.name.trim(), uid: m.uid || null, email: m.email || null, photo: m.photo || null,
+    }));
+    const memberUids = [...new Set(members.map(m => m.uid).filter(Boolean))];
     const data = {
       name: st.name.trim(),
-      emoji: st.emoji,
+      icon: st.icon,
       base: st.base,
       rate: parseRate(st.rateStr),
       smart: st.smart,
       members,
+      memberUids,
+      invitedEmails: [...new Set(members.filter(m => m.email && !m.uid).map(m => m.email))],
     };
     if (creating) {
       const id = state.be.createGroup(data, user);
@@ -207,8 +263,6 @@ export function openGroupSheet({ group = null } = {}) {
       setTimeout(() => go(`/g/${id}`), 200);
       toast('Putovanje napravljeno');
     } else {
-      const keep = new Set(members.map(m => m.uid).filter(Boolean));
-      data.memberUids = group.memberUids.filter(u => keep.has(u));
       state.be.updateGroup(group.id, data);
       sheet.close(true);
       toast('Sačuvano');

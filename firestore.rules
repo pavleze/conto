@@ -1,11 +1,12 @@
 rules_version = '2';
 
 // Conto — model podataka
-//   groups/{groupId}                 putovanje: name, emoji, base, rate, smart, members[], memberUids[]
+//   groups/{groupId}                 putovanje: name, icon, base, rate, smart, members[], memberUids[], invitedEmails[]
 //   groups/{groupId}/expenses/{id}   trošak (type 'expense') ili izmirenje (type 'payment')
+//   profiles/{email}                 javni profil (uid, ime, slika) da bi te drugi dodali preko mejla
 //
-// Članovi grupe vide i menjaju sve u grupi. ID grupe je pozivnica: ko ima link
-// može da pročita grupu i da se doda (samo sebe) u memberUids.
+// Članovi grupe vide i menjaju sve u grupi. Ulazak u grupu: preko linka (ID grupe je
+// pozivnica) ili preko email-a (invitedEmails). Novi član sme da doda samo sebe.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -18,31 +19,45 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
     }
 
-    match /groups/{groupId} {
-      // get: dovoljno je znati ID (link pozivnice). list: samo svoje grupe.
+    function validGroup() {
+      return request.resource.data.name is string
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.memberUids is list
+        && request.resource.data.memberUids.size() <= 50;
+    }
+
+    match /profiles/{email} {
       allow get: if signedIn();
-      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow create, update: if signedIn()
+        && request.auth.token.email == email
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /groups/{groupId} {
+      // get: dovoljno je znati ID (link pozivnice).
+      // list: svoje grupe, i grupe u koje je pozvan moj email.
+      allow get: if signedIn();
+      allow list: if signedIn() && (
+        request.auth.uid in resource.data.memberUids
+        || request.auth.token.email in resource.data.invitedEmails
+      );
 
       allow create: if signedIn()
+        && validGroup()
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.memberUids == [request.auth.uid]
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80;
+        && request.auth.uid in request.resource.data.memberUids;
 
-      allow update: if signedIn()
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80
-        && (
-          // član menja grupu (podešavanja, članovi, napuštanje)
-          request.auth.uid in resource.data.memberUids
-          // pridruživanje preko linka: sme da doda samo sebe
-          || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids'])
-            && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
-            && request.resource.data.memberUids.hasAll(resource.data.memberUids)
-            && request.auth.uid in request.resource.data.memberUids
-          )
-        );
+      allow update: if signedIn() && validGroup() && (
+        // član menja grupu (podešavanja, članovi, napuštanje)
+        request.auth.uid in resource.data.memberUids
+        // ulazak preko linka ili email poziva: sme da doda samo sebe
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids', 'invitedEmails'])
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.auth.uid in request.resource.data.memberUids
+        )
+      );
 
       allow delete: if signedIn() && request.auth.uid == resource.data.createdBy;
 

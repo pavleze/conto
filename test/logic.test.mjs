@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allocate, convert, parseAmount, format, toInput } from '../js/money.js';
 import { computeBalances, pairwiseDebts, simplify, expenseShares } from '../js/balance.js';
-import { plural, guessEmoji } from '../js/text.js';
+import { plural, guessCategory, isEmail, normEmail } from '../js/text.js';
 
 const sum = a => a.reduce((s, v) => s + v, 0);
 
@@ -123,9 +123,12 @@ test('srpska množina i kategorije', () => {
   assert.equal(plural(3, 'uplata', 'uplate', 'uplata'), 'uplate');
   assert.equal(plural(12, 'uplata', 'uplate', 'uplata'), 'uplata');
   assert.equal(plural(22, 'osoba', 'osobe', 'osoba'), 'osobe');
-  assert.equal(guessEmoji('Večera u Vikend naselju'), '🍽️');
-  assert.equal(guessEmoji('Skipas 6 dana'), '🎿');
-  assert.equal(guessEmoji('gorivo NIS'), '⛽');
-  assert.equal(guessEmoji('Apartman Kopaonik'), '🏨');
-  assert.equal(guessEmoji('nesto trece'), '🧾');
+  assert.equal(guessCategory('Večera u Vikend naselju'), 'food');
+  assert.equal(guessCategory('Skipas 6 dana'), 'ski');
+  assert.equal(guessCategory('gorivo NIS'), 'fuel');
+  assert.equal(guessCategory('Apartman Kopaonik'), 'lodging');
+  assert.equal(guessCategory('nesto trece'), 'other');
+  assert.ok(isEmail('marko@gmail.com'));
+  assert.ok(!isEmail('Marko'));
+  assert.equal(normEmail('  Marko@Gmail.COM '), 'marko@gmail.com');
 });

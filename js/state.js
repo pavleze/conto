@@ -18,11 +18,17 @@ export function emit() {
 }
 
 let unGroups = null;
+let unInvites = null;
 const unExp = new Map();
+const claiming = new Set();
+let onJoined = () => {};
+export function setJoinedHandler(fn) { onJoined = fn; }
 
 export function stopWatching() {
   unGroups?.();
   unGroups = null;
+  unInvites?.();
+  unInvites = null;
   unExp.forEach(un => un());
   unExp.clear();
   state.groups = new Map();
@@ -46,4 +52,18 @@ export function startWatching() {
     }
     emit();
   });
+  // Pozivi preko email-a: čim se pojavi grupa koja me čeka, uključujem se automatski.
+  const email = state.user.email;
+  if (email && state.be.watchInvites) {
+    unInvites = state.be.watchInvites(email, groups => {
+      for (const g of groups) {
+        if (g.memberUids?.includes(state.user.uid) || claiming.has(g.id)) continue;
+        claiming.add(g.id);
+        state.be.claimInvite(g.id, state.user)
+          .then(name => { if (name) onJoined(name); })
+          .catch(() => {})
+          .finally(() => claiming.delete(g.id));
+      }
+    });
+  }
 }

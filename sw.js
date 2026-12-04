@@ -2,14 +2,13 @@
 // - naši fajlovi: prvo mreža (uvek najnovija verzija), keš kad nema interneta
 // - Firebase SDK (gstatic): keš, da aplikacija radi offline
 // - Firestore/Auth pozivi: direktno na mrežu (Firestore ima svoj offline keš)
-const CACHE = 'conto-v4';
+const CACHE = 'conto-v6';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/backend.js', 'js/backend-firebase.js', 'js/state.js', 'js/model.js', 'js/nav.js',
-  'js/ui.js', 'js/money.js', 'js/balance.js', 'js/text.js', 'js/platform.js',
-  'js/views/login.js', 'js/views/home.js', 'js/views/group.js', 'js/views/join.js',
-  'js/sheets/expense.js', 'js/sheets/detail.js', 'js/sheets/settle.js', 'js/sheets/group.js',
-  'js/sheets/account.js', 'js/sheets/emoji.js',
+  'js/ui.js', 'js/icons.js', 'js/money.js', 'js/balance.js', 'js/text.js', 'js/platform.js',
+  'js/views/login.js', 'js/views/home.js', 'js/views/activity.js', 'js/views/account.js', 'js/views/group.js', 'js/views/join.js',
+  'js/sheets/expense.js', 'js/sheets/detail.js', 'js/sheets/settle.js', 'js/sheets/group.js', 'js/sheets/icon-picker.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];
 

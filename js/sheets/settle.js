@@ -99,7 +99,7 @@ export function openSettle({ group, from, to, amount = 0, payment = null }) {
     const data = {
       type: 'payment',
       title: 'Izmirenje',
-      emoji: '💸',
+      category: 'payment',
       amount: amountMinor,
       currency: st.currency,
       rate: st.currency === base ? rate : st.rate,

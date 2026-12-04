@@ -33,6 +33,20 @@ export const icons = {
   minusCircle: svg('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-4 9.1h8a.9.9 0 1 1 0 1.8H8a.9.9 0 1 1 0-1.8Z"/>', 'fill'),
   person: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.4-5 8-5s6.5 1.5 8 5"/>'),
   swap: svg('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
+  xmark: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  arrowDown: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  arrowUp: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  checkBold: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 'bold'),
+  search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  euro: svg('<path d="M17.5 6.6A7 7 0 1 0 17.5 17.4"/><path d="M4 10h9"/><path d="M4 14h9"/>'),
+  people: svg('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6"/><path d="M18 15.3c1.9.6 3.1 2.2 3.5 4.7"/>'),
+  mail: svg('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/>'),
+  receipt: svg('<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/>'),
+  suitcase: svg('<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.2A1.7 1.7 0 0 1 10.7 3.5h2.6A1.7 1.7 0 0 1 15 5.2V7"/><path d="M3 12.5h18"/>'),
+  tabTrips: svg('<rect class="fillable" x="3" y="7" width="18" height="13" rx="2.6"/><path d="M9 7V5.2A1.7 1.7 0 0 1 10.7 3.5h2.6A1.7 1.7 0 0 1 15 5.2V7"/><path d="M8 7.5v12"/><path d="M16 7.5v12"/>'),
+  tabActivity: svg('<circle class="fillable" cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>'),
+  tabAccount: svg('<circle class="fillable" cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.4 18.4c1.3-2.2 3.3-3.4 5.6-3.4s4.3 1.2 5.6 3.4"/>'),
 };
 
 export const GOOGLE_G = raw(`<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`);
@@ -40,6 +54,7 @@ export const GOOGLE_G = raw(`<svg class="g" viewBox="0 0 48 48" aria-hidden="tru
 // ——— Avatar ———
 export function avatar(member, size = 32, photo = null) {
   const m = member || { id: '?', name: '?' };
+  photo = photo || m.photo || null;
   return html`<span class="av" style="--s:${size}px;--c:${avatarColor(m.id)}" aria-hidden="true">${photo ? html`<img src="${photo}" alt="" referrerpolicy="no-referrer">` : initials(m.name)}</span>`;
 }
 
@@ -76,7 +91,7 @@ export function delegate(root, actions, type = 'click') {
 export function segmented(name, options, value, cls = '') {
   const i = Math.max(0, options.findIndex(([v]) => v === value));
   return html`<div class="seg ${cls}" role="tablist" data-seg="${name}" style="--n:${options.length};--i:${i}"><span class="seg-thumb"></span>${options.map(([v, label]) =>
-    html`<button type="button" role="tab" data-value="${v}" aria-selected="${v === value}">${label}</button>`)}</div>`;
+    html`<button type="button" role="tab" data-value="${v}" aria-selected="${String(v === value)}">${label}</button>`)}</div>`;
 }
 /** Klik na segment: animira i javlja promenu. */
 export function bindSegments(root, handlers) {
@@ -98,7 +113,7 @@ export function bindSegments(root, handlers) {
   return () => root.removeEventListener('click', fn);
 }
 
-export function haptic() { try { navigator.vibrate?.(8); } catch { /* nije podržano */ } }
+export function haptic() { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(8); } catch { /* nije podržano */ } }
 
 // ——— Sheet (modal odozdo, kao iOS) ———
 const stack = [];
