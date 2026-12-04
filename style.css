@@ -1,10 +1,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  background: #18181b; color: #fafafa;
+  background: #fff; color: #18181b;
   font: 16px/1.5 -apple-system, system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   -webkit-tap-highlight-color: transparent;
 }
 main { padding: 24px; }
-h1 { margin: 0 0 8px; color: #34d399; }
+h1 { margin: 0 0 8px; color: #16a34a; }
