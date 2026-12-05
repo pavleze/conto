@@ -1,9 +1,9 @@
 import { html, setHTML, delegate, navbar, trackNavbar, avatar, icons, segmented, bindSegments, haptic } from '../ui.js';
 import { format, convert } from '../money.js';
-import { dayLabel, nPeople, nTransfers, nExpenses } from '../text.js';
+import { dayLabel, nPeople, nTransfers, nExpenses, cap } from '../text.js';
 import { expenseTile, groupTile } from '../icons.js';
 import { state, subscribe } from '../state.js';
-import { summarize, sortedExpenses, memberById, nameOf, myEffect, expenseLines, TOL } from '../model.js';
+import { summarize, sortedExpenses, memberById, nameOf, isMe, myEffect, expenseLines, TOL } from '../model.js';
 import { back } from '../nav.js';
 import { openExpenseSheet } from '../sheets/expense.js';
 import { openExpenseDetail } from '../sheets/detail.js';
@@ -72,16 +72,22 @@ export function groupView({ id }) {
       <div class="list">${people.map(([mid, v]) => {
         const pos = v > TOL, neg = v < -TOL;
         const pct = Math.round((Math.abs(v) / max) * 50);
+        const paid = s.paid[mid] || 0, used = s.consumed[mid] || 0;
+        const me = isMe(g, mid, uid());
+        const idle = !paid && !used && !pos && !neg;
+        const sub = idle
+          ? 'Još ne učestvuje u troškovima'
+          : [paid && `${me ? 'Platio/la si' : 'Platio/la'} ${fmt(paid)}`, `${me ? 'tvoj' : 'njegov/njen'} deo ${fmt(used)}`].filter(Boolean).join(' · ');
         return html`<div class="row person-row">
           ${avatar(memberById(g, mid), 36)}
           <div class="row-main">
             <div class="row-title">${label(mid)}</div>
-            <div class="row-sub num">Platio/la ${fmt(s.paid[mid] || 0)} · udeo ${fmt(s.consumed[mid] || 0)}</div>
+            <div class="row-sub num">${cap(sub)}</div>
             <div class="person-bar"><i style="left:${neg ? 50 - pct : 50}%;width:${pct}%;background:${pos ? 'var(--pos)' : 'var(--neg)'}"></i></div>
           </div>
           <div class="row-end">
             <span class="person-amt ${pos ? 'amount-pos' : neg ? 'amount-neg' : 'muted'}">${pos || neg ? fmt(v) : '—'}</span>
-            <span class="st-label ${pos ? 'pos' : neg ? 'neg' : ''}">${pos ? 'dobija' : neg ? 'duguje' : 'izmireno'}</span>
+            <span class="st-label ${pos ? 'pos' : neg ? 'neg' : ''}">${pos ? 'dobija' : neg ? 'duguje' : idle ? '' : 'izmireno'}</span>
           </div>
         </div>`;
       })}</div>
