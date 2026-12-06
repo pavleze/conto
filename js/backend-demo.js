@@ -136,3 +136,4 @@ export const pushEnabled = () => false;
 export async function enablePush() { return false; }
 export async function disablePush() {}
 export function refreshPush() {}
+export async function pushStatus(uids) { return Object.fromEntries(uids.map((u, i) => [u, i % 2 === 0])); }

@@ -5,7 +5,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs,
-  runTransaction, writeBatch, serverTimestamp,
+  runTransaction, writeBatch, serverTimestamp, deleteField,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { shortId, normEmail } from './text.js';
 
@@ -207,13 +207,26 @@ async function messaging() {
   const m = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging.js');
   return { m, msg: m.getMessaging(app) };
 }
+// pushUsers/{uid}.devices: { [deviceId]: true } — po tome članovi grupe vide ko ima uključene notifikacije
+// (sami tokeni ostaju skriveni u pushTokens). deviceId = prvih 16 hex znakova SHA-256 tokena, isto kao api/notify.js.
+async function deviceId(token) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+const pushUser = uid => doc(db, 'pushUsers', uid);
+async function forgetDevice(uid, token) {
+  await deleteDoc(doc(db, 'pushTokens', token)).catch(() => {});
+  await updateDoc(pushUser(uid), { [`devices.${await deviceId(token)}`]: deleteField() }).catch(() => {});
+}
+
 async function saveToken(uid) {
   const { m, msg } = await messaging();
   const reg = await navigator.serviceWorker.ready;
   const token = await m.getToken(msg, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
   const old = localStorage.getItem(TOKEN_KEY);
-  if (old && old !== token) deleteDoc(doc(db, 'pushTokens', old)).catch(() => {});
+  if (old && old !== token) await forgetDevice(uid, old);
   await setDoc(doc(db, 'pushTokens', token), { uid, ua: navigator.userAgent.slice(0, 200), updatedAt: serverTimestamp() });
+  await setDoc(pushUser(uid), { devices: { [await deviceId(token)]: true }, updatedAt: serverTimestamp() }, { merge: true });
   localStorage.setItem(TOKEN_KEY, token);
 }
 /** Traži dozvolu (mora iz tapa) i registruje uređaj. Vraća false ako korisnik odbije. */
@@ -225,10 +238,20 @@ export async function enablePush(uid) {
 export async function disablePush() {
   const token = localStorage.getItem(TOKEN_KEY);
   localStorage.removeItem(TOKEN_KEY);
-  if (!token) return;
-  await deleteDoc(doc(db, 'pushTokens', token)).catch(() => {});
+  const uid = auth.currentUser?.uid;
+  if (!token || !uid) return;
+  await forgetDevice(uid, token);
   const { m, msg } = await messaging();
   await m.deleteToken(msg).catch(() => {});
+}
+/** Ko od ovih ljudi ima notifikacije uključene na bar jednom uređaju: { uid: true/false } */
+export async function pushStatus(uids) {
+  const out = {};
+  await Promise.all(uids.map(async uid => {
+    const s = await getDoc(pushUser(uid)).catch(() => null);
+    out[uid] = !!s?.exists() && Object.keys(s.data().devices || {}).length > 0;
+  }));
+  return out;
 }
 /** Pri pokretanju: token zna da se promeni, pa ga osvežavamo. */
 export function refreshPush(uid) {

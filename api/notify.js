@@ -3,7 +3,8 @@
 // Vercel env: FIREBASE_SERVICE_ACCOUNT (JSON ključ service naloga iz Firebase konzole).
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const crypto = require('crypto');
 const { getMessaging } = require('firebase-admin/messaging');
 const { recipients } = require('./_shares');
 
@@ -70,9 +71,14 @@ module.exports = async (req, res) => {
         webpush: { headers: { Urgency: 'high', TTL: String(24 * 3600) } },
       });
       sent += out.successCount;
-      out.responses.forEach((x, i) => { if (!x.success && DEAD.has(x.error?.code)) dead.push(t[i]); });
+      out.responses.forEach((x, i) => { if (!x.success && DEAD.has(x.error?.code)) dead.push([r.uid, t[i]]); });
     }));
-    await Promise.all(dead.map(t => db.doc(`pushTokens/${t}`).delete().catch(() => {})));
+    // uređaji koji više ne postoje (deviceId kao u js/backend-firebase.js)
+    const devId = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16);
+    await Promise.all(dead.map(async ([u, t]) => {
+      await db.doc(`pushTokens/${t}`).delete().catch(() => {});
+      await db.doc(`pushUsers/${u}`).update({ [`devices.${devId(t)}`]: FieldValue.delete() }).catch(() => {});
+    }));
     res.status(200).json({ sent });
   } catch (err) {
     console.error(err);

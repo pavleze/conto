@@ -99,6 +99,21 @@ export function openGroupSheet({ group = null } = {}) {
 
   const $ = sel => sheet.body.querySelector(sel);
 
+  // Ko ima uključene notifikacije (učitava se posle otvaranja; null = još ne znamo)
+  let push = null;
+  const pushLine = id => {
+    if (!push || !(id in push)) return '';
+    return push[id]
+      ? html`<span class="push-on">${icons.bell}Notifikacije uključene</span>`
+      : html`<span class="push-off">${icons.bellOff}Notifikacije isključene</span>`;
+  };
+  const uidsNow = () => [...new Set(st.members.map(m => m.uid).filter(Boolean))];
+  state.be.pushStatus(uidsNow()).then(res => {
+    push = res;
+    // samo statusi, da ne prekinemo kucanje u poljima
+    sheet.body.querySelectorAll('[data-push-uid]').forEach(el => setHTML(el, pushLine(el.dataset.pushUid)));
+  }).catch(() => {});
+
   function memberTag(m) {
     if (m.uid === user.uid) return html`<span class="tag tint">Ti</span>`;
     if (m.uid) return html`<span class="tag">u aplikaciji</span>`;
@@ -115,6 +130,7 @@ export function openGroupSheet({ group = null } = {}) {
           <div class="row-main">
             <input data-member="${i}" value="${m.name}" maxlength="30" placeholder="Ime" aria-label="Ime">
             ${m.email ? html`<div class="row-sub member-email">${m.email}</div>` : ''}
+            ${m.uid ? html`<div class="row-sub push-st" data-push-uid="${m.uid}">${pushLine(m.uid)}</div>` : ''}
           </div>
           ${memberTag(m)}
           ${m.uid !== user.uid && !used.has(m.id) ? html`<button type="button" class="remove-btn" data-act="remove" data-i="${i}" aria-label="Ukloni">${icons.minusCircle}</button>` : ''}

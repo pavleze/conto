@@ -5,6 +5,7 @@ rules_version = '2';
 //   groups/{groupId}/expenses/{id}   trošak (type 'expense') ili izmirenje (type 'payment')
 //   profiles/{email}                 javni profil (uid, ime, slika) da bi te drugi dodali preko mejla
 //   pushTokens/{token}               uređaj za push notifikacije: uid
+//   pushUsers/{uid}                  ko ima uključene notifikacije: devices{}
 //
 // Članovi grupe vide i menjaju sve u grupi. Ulazak u grupu: preko linka (ID grupe je
 // pozivnica) ili preko email-a (invitedEmails). Novi član sme da doda samo sebe.
@@ -38,6 +39,12 @@ service cloud.firestore {
     match /pushTokens/{token} {
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+    }
+
+    // Da li neko ima uključene notifikacije (devices: { deviceId: true }); vide ga i drugi članovi
+    match /pushUsers/{uid} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
     }
 
     match /groups/{groupId} {

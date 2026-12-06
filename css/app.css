@@ -596,3 +596,10 @@ html.sheet-open .tabbar { filter: brightness(.92); }
 .view-tab { animation: fade-in .18s ease both; }
 :root { --tabbar-bg: rgba(249, 249, 249, .86); --tab-off: #8E8E93; }
 @media (prefers-color-scheme: dark) { :root { --tabbar-bg: rgba(22, 22, 24, .86); --tab-off: #8E8E93; } }
+
+/* Status notifikacija člana (podešavanja grupe) */
+.push-st:empty { display: none; }
+.push-st span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.push-st .i { width: 14px; height: 14px; }
+.push-on { color: var(--pos); }
+.push-off { color: var(--label-2); }
