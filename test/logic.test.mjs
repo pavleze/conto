@@ -132,3 +132,24 @@ test('srpska množina i kategorije', () => {
   assert.ok(!isEmail('Marko'));
   assert.equal(normEmail('  Marko@Gmail.COM '), 'marko@gmail.com');
 });
+
+test('mergeMembers: čuvanje podešavanja ne izbacuje nekog ko je ušao u međuvremenu', async () => {
+  const { mergeMembers } = await import('../js/model.js');
+  const a = { id: 'a', name: 'Ana', uid: 'u1' };
+  const b = { id: 'b', name: 'Bole', uid: null, email: 'b@x.rs' };
+  const c = { id: 'c', name: 'Ceca', uid: null };
+  const original = [a, b, c];
+  // dok je sheet otvoren: Bole preuzeo mesto preko mejla, Dule ušao preko linka
+  const latest = [a, { ...b, uid: 'u2', photo: 'p.jpg' }, c, { id: 'd', name: 'Dule', uid: 'u4' }];
+  // korisnik preimenovao Anu i uklonio Cecu
+  const edited = [{ ...a, name: 'Anči' }, { ...b }];
+  const out = mergeMembers(original, latest, edited);
+  assert.deepEqual(out.map(m => [m.id, m.name, m.uid]), [['a', 'Anči', 'u1'], ['b', 'Bole', 'u2'], ['d', 'Dule', 'u4']]);
+  assert.equal(out[1].photo, 'p.jpg');
+  // uklonjeno mesto koje je neko u međuvremenu preuzeo ostaje
+  const out2 = mergeMembers(original, [a, b, { ...c, uid: 'u3' }], [a, b]);
+  assert.deepEqual(out2.map(m => m.id), ['a', 'b', 'c']);
+  // neko je napustio grupu u međuvremenu: ne vraćamo ga nazad
+  const out3 = mergeMembers(original, [{ ...a, uid: null }, b, c], [a, b, c]);
+  assert.equal(out3[0].uid, null);
+});

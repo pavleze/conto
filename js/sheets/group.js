@@ -1,7 +1,7 @@
 import { openSheet, html, setHTML, segmented, bindSegments, delegate, avatar, icons, toast, confirmAction, errorText } from '../ui.js';
 import { DEFAULT_RATE } from '../money.js';
 import { shortId, firstName, isEmail, normEmail, cap } from '../text.js';
-import { inviteUrl } from '../model.js';
+import { inviteUrl, mergeMembers } from '../model.js';
 import { groupIconOf, groupTile } from '../icons.js';
 import { state } from '../state.js';
 import { go } from '../nav.js';
@@ -243,7 +243,8 @@ export function openGroupSheet({ group = null } = {}) {
 
   function save() {
     if (!valid()) return;
-    const members = st.members.map(m => ({
+    const edited = creating ? st.members : mergeMembers(group.members, (state.groups.get(group.id) || group).members, st.members);
+    const members = edited.map(m => ({
       id: m.id, name: m.name.trim(), uid: m.uid || null, email: m.email || null, photo: m.photo || null,
     }));
     const memberUids = [...new Set(members.map(m => m.uid).filter(Boolean))];

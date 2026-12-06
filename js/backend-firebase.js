@@ -189,3 +189,46 @@ export function saveExpense(gid, expense) {
 export function deleteExpense(gid, id) {
   return track(deleteDoc(doc(db, 'groups', gid, 'expenses', id)));
 }
+
+// ——— Push notifikacije ———
+// Javni VAPID ključ (nije tajna): Firebase konzola → Project settings → Cloud Messaging →
+// Web Push certificates → Generate key pair. Dok je prazan, opcija se ne prikazuje.
+const VAPID_KEY = '';
+const TOKEN_KEY = 'conto-push-token';
+
+export const pushSupported = () =>
+  !!VAPID_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const pushEnabled = () =>
+  pushSupported() && Notification.permission === 'granted' && !!localStorage.getItem(TOKEN_KEY);
+
+async function messaging() {
+  const m = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging.js');
+  return { m, msg: m.getMessaging(app) };
+}
+async function saveToken(uid) {
+  const { m, msg } = await messaging();
+  const reg = await navigator.serviceWorker.ready;
+  const token = await m.getToken(msg, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+  const old = localStorage.getItem(TOKEN_KEY);
+  if (old && old !== token) deleteDoc(doc(db, 'pushTokens', old)).catch(() => {});
+  await setDoc(doc(db, 'pushTokens', token), { uid, ua: navigator.userAgent.slice(0, 200), updatedAt: serverTimestamp() });
+  localStorage.setItem(TOKEN_KEY, token);
+}
+/** Traži dozvolu (mora iz tapa) i registruje uređaj. Vraća false ako korisnik odbije. */
+export async function enablePush(uid) {
+  if ((await Notification.requestPermission()) !== 'granted') return false;
+  await saveToken(uid);
+  return true;
+}
+export async function disablePush() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  if (!token) return;
+  await deleteDoc(doc(db, 'pushTokens', token)).catch(() => {});
+  const { m, msg } = await messaging();
+  await m.deleteToken(msg).catch(() => {});
+}
+/** Pri pokretanju: token zna da se promeni, pa ga osvežavamo. */
+export function refreshPush(uid) {
+  if (pushEnabled()) saveToken(uid).catch(err => console.warn('push', err));
+}

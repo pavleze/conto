@@ -81,7 +81,7 @@ const EMOJI_GROUP = {
 
 export const categoryOf = e =>
   e.type === 'payment' ? 'payment' : (CATEGORIES[e.category] ? e.category : EMOJI_CAT[e.emoji] || guessCategory(e.title));
-export const groupIconOf = g => (GROUP_ICONS[g?.icon] ? g.icon : EMOJI_GROUP[g?.emoji] || 'plane');
+export const groupIconOf = g => (GROUP_ICONS[g?.icon] ? g.icon : EMOJI_GROUP[g?.emoji] || 'mountain');
 
 export const glyph = (key, cls = '') => raw(`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[key] || P.other}</svg>`);
 

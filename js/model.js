@@ -75,3 +75,28 @@ export function expenseLines(g, e, uid, { withGroup = false } = {}) {
   const scope = n === g.members.length ? 'svi' : nPeople(n);
   return { title: e.title, sub: withGroup ? `${g.name} · ${who}` : `${who} · ${scope}` };
 }
+
+/**
+ * Spaja izmenjene članove iz podešavanja sa najnovijim stanjem grupe.
+ * Dok je sheet otvoren, neko može da uđe preko linka ili mejla (ili da napusti grupu);
+ * bez ovoga bi čuvanje starog spiska tu osobu tiho izbacilo iz grupe.
+ *   original: članovi kad je sheet otvoren, latest: članovi sada, edited: izmene korisnika
+ */
+export function mergeMembers(original, latest, edited) {
+  const orig = new Map(original.map(m => [m.id, m]));
+  const now = new Map(latest.map(m => [m.id, m]));
+  const keep = new Set(edited.map(m => m.id));
+  const out = edited.map(m => {
+    const o = orig.get(m.id), l = now.get(m.id);
+    // uid menja samo ulazak/izlazak; ako ga korisnik u sheetu nije dirao, važi najnovije stanje
+    if (!o || !l || (m.uid || null) !== (o.uid || null)) return m;
+    return { ...m, uid: l.uid || null, photo: m.photo || l.photo || null, email: m.email || l.email || null };
+  });
+  for (const l of latest) {
+    if (keep.has(l.id)) continue;
+    const o = orig.get(l.id);
+    // novi član u međuvremenu, ili uklonjeno mesto koje je neko u međuvremenu preuzeo
+    if (!o || (l.uid && !o.uid)) out.push({ ...l });
+  }
+  return out;
+}
