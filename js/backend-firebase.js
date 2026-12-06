@@ -183,7 +183,9 @@ export function saveExpense(gid, expense) {
     return id;
   }
   const newRef = doc(collection(db, 'groups', gid, 'expenses'));
-  track(setDoc(newRef, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  // kad upis stigne do servera (i posle rada bez interneta), javi ostalima
+  track(setDoc(newRef, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
+    .then(() => notifyNew(gid, newRef.id), () => {});
   return newRef.id;
 }
 export function deleteExpense(gid, id) {
@@ -193,7 +195,7 @@ export function deleteExpense(gid, id) {
 // ——— Push notifikacije ———
 // Javni VAPID ključ (nije tajna): Firebase konzola → Project settings → Cloud Messaging →
 // Web Push certificates → Generate key pair. Dok je prazan, opcija se ne prikazuje.
-const VAPID_KEY = '';
+const VAPID_KEY = 'BJUWPWGqb0MJ5A937zz7s1jYb3oHb84SIYYyDULMv5lytK_hlbwroPbRXDRmC-zB84PkmB8Z6oJtSD-vvLyohik';
 const TOKEN_KEY = 'conto-push-token';
 
 export const pushSupported = () =>
@@ -231,4 +233,20 @@ export async function disablePush() {
 /** Pri pokretanju: token zna da se promeni, pa ga osvežavamo. */
 export function refreshPush(uid) {
   if (pushEnabled()) saveToken(uid).catch(err => console.warn('push', err));
+}
+
+// Push ostalim članovima: Vercel funkcija api/notify.js (odlučuje ko dobija i šalje samo jednom)
+async function notifyNew(gid, eid) {
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return;
+    await fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ gid, eid }),
+      keepalive: true,
+    });
+  } catch (err) {
+    console.warn('notify', err);
+  }
 }

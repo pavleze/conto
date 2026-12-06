@@ -2,7 +2,7 @@
 // - naši fajlovi: prvo mreža (uvek najnovija verzija), keš kad nema interneta
 // - Firebase SDK (gstatic): keš, da aplikacija radi offline
 // - Firestore/Auth pozivi: direktno na mrežu (Firestore ima svoj offline keš)
-const CACHE = 'conto-v8';
+const CACHE = 'conto-v9';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/backend.js', 'js/backend-firebase.js', 'js/state.js', 'js/model.js', 'js/nav.js',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(networkFirst(req));
 });
 
-// ——— Push notifikacije (šalje ih Cloud Function, vidi functions/index.js) ———
+// ——— Push notifikacije (šalje ih Vercel funkcija api/notify.js) ———
 self.addEventListener('push', e => {
   let p = {};
   try { p = e.data?.json() || {}; } catch { /* nije JSON */ }

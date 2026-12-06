@@ -36,23 +36,18 @@ Za produkcijski domen (npr. Vercel) dodaj ga u
 ## Push notifikacije
 
 Kad neko doda trošak koji se deli i na tebe (ili ti vrati novac), stiže notifikacija.
-Šalje je Cloud Function `notifyExpense` (`functions/`). Uključuje se u aplikaciji: **Nalog → Notifikacije**.
-Na iPhoneu radi samo kad je Conto dodat na početni ekran (iOS 16.4+).
+Posle upisa aplikacija zove Vercel funkciju `api/notify.js`, a ona šalje push preko Firebase Cloud
+Messaginga. Radi na besplatnom Spark planu, bez Cloud Functions i bez crona.
+Uključuje se u aplikaciji: **Nalog → Notifikacije**. Na iPhoneu samo sa početnog ekrana (iOS 16.4+).
 
 Jednokratno podešavanje:
 
 1. Firebase konzola → **Project settings → Cloud Messaging → Web Push certificates → Generate key pair**.
    Javni ključ upiši u `VAPID_KEY` u `js/backend-firebase.js` (nije tajna).
-2. Prebaci projekat na **Blaze** plan (Cloud Functions to traže; za ovoliko korišćenja je besplatno).
-3. Proveri lokaciju baze (**Firestore Database**, gore) i po potrebi promeni `REGION` u `functions/index.js`.
-4. Deploy funkcije i pravila:
-
-   ```bash
-   npm install -g firebase-tools
-   firebase login
-   cd functions && npm install && cd ..
-   firebase deploy --only functions,firestore:rules
-   ```
+2. Firebase konzola → **Project settings → Service accounts → Generate new private key**. Ceo sadržaj
+   preuzetog JSON fajla nalepi u Vercel → projekat → **Settings → Environment Variables** kao
+   `FIREBASE_SERVICE_ACCOUNT` (Production), pa uradi Redeploy. Ovo je tajna: ne commituj fajl.
+3. Objavi nova pravila (`firestore.rules`, deo za `pushTokens`).
 
 ## Struktura
 
@@ -65,5 +60,5 @@ js/backend-*.js        Firebase i demo backend (isti API)
 js/views/              ekrani: prijava, početna, grupa, poziv
 js/sheets/             modali: trošak, detalji, izmirenje, podešavanja, nalog
 css/app.css            iOS dizajn sistem (svetli i tamni režim)
-functions/             Cloud Function za push notifikacije
+api/notify.js          Vercel funkcija: push notifikacije za nove troškove
 ```
