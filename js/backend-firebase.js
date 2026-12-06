@@ -195,7 +195,7 @@ export function deleteExpense(gid, id) {
 // ——— Push notifikacije ———
 // Javni VAPID ključ (nije tajna): Firebase konzola → Project settings → Cloud Messaging →
 // Web Push certificates → Generate key pair. Dok je prazan, opcija se ne prikazuje.
-const VAPID_KEY = '';
+const VAPID_KEY = 'BJUWPWGqb0MJ5A937zz7s1jYb3oHb84SIYYyDULMv5lytK_hlbwroPbRXDRmC-zB84PkmB8Z6oJtSD-vvLyohik';
 const TOKEN_KEY = 'conto-push-token';
 
 export const pushSupported = () =>
