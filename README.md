@@ -27,11 +27,32 @@ node --test test/*.test.mjs
 
 ## Firebase
 
-Pravila za Firestore su u `firestore.rules`. Posle svake izmene nalepi ih u
-Firebase konzoli: **Firestore Database → Rules → Publish**.
+Pravila za Firestore su u `firestore.rules`. Posle svake izmene: `firebase deploy --only firestore:rules`,
+ili ih nalepi u Firebase konzoli: **Firestore Database → Rules → Publish**.
 
 Za produkcijski domen (npr. Vercel) dodaj ga u
 **Authentication → Settings → Authorized domains**.
+
+## Push notifikacije
+
+Kad neko doda trošak koji se deli i na tebe (ili ti vrati novac), stiže notifikacija.
+Šalje je Cloud Function `notifyExpense` (`functions/`). Uključuje se u aplikaciji: **Nalog → Notifikacije**.
+Na iPhoneu radi samo kad je Conto dodat na početni ekran (iOS 16.4+).
+
+Jednokratno podešavanje:
+
+1. Firebase konzola → **Project settings → Cloud Messaging → Web Push certificates → Generate key pair**.
+   Javni ključ upiši u `VAPID_KEY` u `js/backend-firebase.js` (nije tajna).
+2. Prebaci projekat na **Blaze** plan (Cloud Functions to traže; za ovoliko korišćenja je besplatno).
+3. Proveri lokaciju baze (**Firestore Database**, gore) i po potrebi promeni `REGION` u `functions/index.js`.
+4. Deploy funkcije i pravila:
+
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   cd functions && npm install && cd ..
+   firebase deploy --only functions,firestore:rules
+   ```
 
 ## Struktura
 
@@ -44,4 +65,5 @@ js/backend-*.js        Firebase i demo backend (isti API)
 js/views/              ekrani: prijava, početna, grupa, poziv
 js/sheets/             modali: trošak, detalji, izmirenje, podešavanja, nalog
 css/app.css            iOS dizajn sistem (svetli i tamni režim)
+functions/             Cloud Function za push notifikacije
 ```

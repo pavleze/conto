@@ -95,7 +95,7 @@ async function boot() {
     state.user = user;
     if (changed) {
       stopWatching();
-      if (user) startWatching();
+      if (user) { startWatching(); state.be.refreshPush(user.uid); }
     }
     render(changed);
   });
@@ -110,6 +110,10 @@ addEventListener('beforeinstallprompt', e => {
 
 if ('serviceWorker' in navigator && !location.search.includes('demo')) {
   navigator.serviceWorker.register('sw.js');
+  // Tap na notifikaciju dok je aplikacija već otvorena: service worker javlja koju grupu da otvori.
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type === 'open' && e.data.hash) location.hash = e.data.hash;
+  });
 }
 
 boot();

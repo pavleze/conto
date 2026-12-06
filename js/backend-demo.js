@@ -130,3 +130,9 @@ export function saveExpense(gid, e) {
 }
 export function deleteExpense(gid, id) { expenses.get(gid)?.delete(id); notify(); return Promise.resolve(); }
 void onError;
+
+export const pushSupported = () => false;
+export const pushEnabled = () => false;
+export async function enablePush() { return false; }
+export async function disablePush() {}
+export function refreshPush() {}

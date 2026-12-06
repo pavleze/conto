@@ -2,7 +2,7 @@
 // - naši fajlovi: prvo mreža (uvek najnovija verzija), keš kad nema interneta
 // - Firebase SDK (gstatic): keš, da aplikacija radi offline
 // - Firestore/Auth pozivi: direktno na mrežu (Firestore ima svoj offline keš)
-const CACHE = 'conto-v7';
+const CACHE = 'conto-v8';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/backend.js', 'js/backend-firebase.js', 'js/state.js', 'js/model.js', 'js/nav.js',
@@ -52,4 +52,29 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/__/')) return; // Firebase auth handler
   e.respondWith(networkFirst(req));
+});
+
+// ——— Push notifikacije (šalje ih Cloud Function, vidi functions/index.js) ———
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data?.json() || {}; } catch { /* nije JSON */ }
+  const d = p.data || p;
+  // iOS zahteva da svaki push prikaže notifikaciju
+  e.waitUntil(self.registration.showNotification(d.title || 'Conto', {
+    body: d.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: d.tag,
+    data: { hash: d.hash || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const hash = e.notification.data?.hash || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list[0];
+    if (c) { c.postMessage({ type: 'open', hash }); return c.focus(); }
+    return self.clients.openWindow(new URL(`./#${hash}`, self.registration.scope).href);
+  }));
 });
