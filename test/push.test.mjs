@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { expenseShares } from '../js/balance.js';
 
-const { recipients, expenseShares: fnShares } = createRequire(import.meta.url)('../functions/shares.js');
+const { recipients, expenseShares: fnShares } = createRequire(import.meta.url)('../api/_shares.js');
 
 const group = {
   name: 'Livigno',
@@ -15,7 +15,7 @@ const group = {
   ],
 };
 
-test('push: delovi u Cloud Function se slažu sa aplikacijom', () => {
+test('push: delovi u Vercel funkcija se slažu sa aplikacijom', () => {
   const cases = [
     { amount: 1000, currency: 'EUR', split: { mode: 'equal', members: ['p', 't', 'f'] } },
     { amount: 6500, currency: 'RSD', split: { mode: 'shares', members: ['p', 't'], values: { p: 1, t: 2 } } },

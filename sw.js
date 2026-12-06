@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(networkFirst(req));
 });
 
-// ——— Push notifikacije (šalje ih Cloud Function, vidi functions/index.js) ———
+// ——— Push notifikacije (šalje ih Vercel funkcija api/notify.js) ———
 self.addEventListener('push', e => {
   let p = {};
   try { p = e.data?.json() || {}; } catch { /* nije JSON */ }

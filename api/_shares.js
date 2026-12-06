@@ -1,5 +1,5 @@
 // Deo troška po osobi — ista matematika kao js/money.js (allocate) i js/balance.js (expenseShares).
-// Kopija je ovde jer Firebase deployuje samo folder functions/. Test u test/ proverava da se slažu.
+// Kopija (CommonJS) za Vercel funkciju api/notify.js. Test u test/push.test.mjs proverava da se slažu.
 
 const DECIMALS = { EUR: 2, RSD: 0 };
 const MINOR = { EUR: 100, RSD: 1 };

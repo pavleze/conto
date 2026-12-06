@@ -34,7 +34,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
-    // Push tokeni uređaja (čita ih samo Cloud Function preko admin pristupa)
+    // Push tokeni uređaja (čita ih samo api/notify.js preko admin pristupa)
     match /pushTokens/{token} {
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
