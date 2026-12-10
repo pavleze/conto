@@ -58,11 +58,11 @@ export function homeView() {
 
     setHTML(root, html`
       ${navbar({
-        title: 'Putovanja',
-        right: html`<button type="button" class="icon-btn" data-act="new" aria-label="Novo putovanje">${icons.plus}</button>`,
+        title: 'Conto',
+        right: html`<button type="button" class="icon-btn" data-act="new" aria-label="Nova grupa">${icons.plus}</button>`,
       })}
       <main class="page">
-        <h1 class="large-title" data-large>Putovanja</h1>
+        <div class="brand" data-large><img src="icons/icon-192.png" alt="" width="44" height="44"><h1 class="large-title">Conto</h1></div>
         ${installCard()}
         ${!state.groupsLoaded ? html`<div class="spinner"></div>` : groups.length ? html`
           ${summary}
@@ -70,13 +70,13 @@ export function homeView() {
           <div class="list">${groups.map(({ g, s }) => groupRow(g, s))}</div>` : html`
           <div class="empty">
             <div class="empty-icon">${icons.suitcase}</div>
-            <h2>Još nema putovanja</h2>
-            <p>Napravi grupu za sledeće putovanje, dodaj ekipu i počni da beležiš troškove.</p>
-            <button type="button" class="btn btn-primary" data-act="new">${icons.plus}Novo putovanje</button>
+            <h2>Još nema grupa</h2>
+            <p>Napravi grupu za putovanje, stan ili izlazak, dodaj ekipu i počni da beležiš troškove.</p>
+            <button type="button" class="btn btn-primary" data-act="new">${icons.plus}Nova grupa</button>
           </div>`}
       </main>`);
     // Okruglo „+” dole desno (kad ima grupa; prazan ekran ima svoje veliko dugme)
-    setHTML(chrome, groups.length ? html`<button type="button" class="fab-round" data-act="new" aria-label="Novo putovanje">${icons.plus}</button>` : '');
+    setHTML(chrome, groups.length ? html`<button type="button" class="fab-round" data-act="new" aria-label="Nova grupa">${icons.plus}</button>` : '');
     nav?.update();
   }
 

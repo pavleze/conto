@@ -29,7 +29,7 @@ const fold = s => s.trim().toLowerCase().replace(/đ/g, 'dj').normalize('NFD').r
 const sameName = (a, b) => !!a.trim() && fold(a) === fold(b);
 const nameFromEmail = e => cap(e.split('@')[0].split(/[._-]/)[0]);
 
-/** Novo putovanje (bez group) ili podešavanja postojećeg. */
+/** Nova grupa (bez group) ili podešavanja postojećeg. */
 export function openGroupSheet({ group = null } = {}) {
   const user = state.user;
   const creating = !group;
@@ -56,7 +56,7 @@ export function openGroupSheet({ group = null } = {}) {
   const isCreator = group?.createdBy === user.uid;
 
   const sheet = openSheet({
-    title: creating ? 'Novo putovanje' : 'Podešavanja',
+    title: creating ? 'Nova grupa' : 'Podešavanja',
     done: creating ? 'Napravi' : 'Sačuvaj',
     doneDisabled: creating,
     onDone: save,
@@ -262,7 +262,7 @@ export function openGroupSheet({ group = null } = {}) {
       const id = state.be.createGroup(data, user);
       sheet.close(true);
       setTimeout(() => go(`/g/${id}`), 200);
-      toast('Putovanje napravljeno');
+      toast('Grupa napravljena');
     } else {
       state.be.updateGroup(group.id, data);
       sheet.close(true);

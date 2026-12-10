@@ -613,3 +613,8 @@ html.sheet-open .tabbar { filter: brightness(.92); }
 .fab-round:active { transform: scale(.92); }
 .fab-round svg { width: 28px; height: 28px; stroke-width: 2.6; }
 html.has-tabbar .fab-round { bottom: calc(50px + 18px + var(--sb)); }
+
+/* Početni ekran: logo + ime aplikacije umesto naslova */
+.brand { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 0 4px; }
+.brand img { width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.brand .large-title { margin: 0; padding: 0; }

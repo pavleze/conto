@@ -14,7 +14,7 @@ const chrome = document.getElementById('chrome');
 const tabbar = document.getElementById('tabbar');
 const VIEWS = { login: loginView, home: homeView, activity: activityView, account: accountView, group: groupView, join: joinView };
 const TABS = [
-  { id: 'home', path: '/', label: 'Putovanja', icon: icons.tabTrips },
+  { id: 'home', path: '/', label: 'Grupe', icon: icons.tabTrips },
   { id: 'activity', path: '/activity', label: 'Aktivnost', icon: icons.tabActivity },
   { id: 'account', path: '/account', label: 'Nalog', icon: icons.tabAccount },
 ];

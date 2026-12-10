@@ -10,7 +10,7 @@ export function loginView() {
           <div class="login-hero">
             <img src="icons/icon-512.png" alt="Conto logo" width="108" height="108">
             <h1>Conto</h1>
-            <p>Delite troškove na putovanjima.<br>Bez računanja.</p>
+            <p>Delite troškove sa ekipom.<br>Bez računanja.</p>
           </div>
           <div class="features">
             <div class="feature"><div class="feature-icon" style="--c:#007AFF">${icons.euro}</div><div><strong>Evri i dinari</strong><span>Svaki trošak u svojoj valuti, sve se preračuna samo.</span></div></div>
