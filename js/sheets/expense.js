@@ -1,5 +1,5 @@
 import { openSheet, html, setHTML, segmented, bindSegments, delegate, avatar, icons, haptic, toast, confirmAction } from '../ui.js';
-import { parseAmount, toInput, format, convert, allocate, DEFAULT_RATE } from '../money.js';
+import { parseAmount, toInput, format, convert, allocate, fillRest, DEFAULT_RATE } from '../money.js';
 import { todayStr, guessCategory, nPeople } from '../text.js';
 import { categoryOf, categoryTile } from '../icons.js';
 import { meIn, nameOf } from '../model.js';
@@ -29,6 +29,8 @@ export function openExpenseSheet({ group, expense = null }) {
     exact: Object.fromEntries(members.map(m => [m.id, initialMode === 'exact' && values[m.id] ? toInput(values[m.id], expense.currency) : ''])),
     shares: Object.fromEntries(members.map(m => [m.id, initialMode === 'shares' ? Number(values[m.id]) || 0 : (inSplit.has(m.id) ? 1 : 0)])),
   };
+  // „Iznosi”: ko ima ručno upisan iznos; ostali izabrani dele ostatak jednako
+  const manual = new Set(initialMode === 'exact' ? members.filter(m => values[m.id]).map(m => m.id) : []);
   const snapshot = () => JSON.stringify({ ...st, selected: [...st.selected].sort() });
   const initial = snapshot();
   const label = id => nameOf(group, id, uid);
@@ -92,7 +94,7 @@ export function openExpenseSheet({ group, expense = null }) {
       }
       if (st.mode === 'exact') {
         return html`<div class="row split-row on">${avatar(m, 32)}<div class="row-main"><div class="row-title">${label(m.id)}</div></div>
-          <input class="mini-input" data-exact="${m.id}" inputmode="decimal" placeholder="0" value="${st.exact[m.id]}" aria-label="Iznos za ${m.name}"></div>`;
+          <input class="mini-input ${manual.has(m.id) ? '' : 'auto'}" data-exact="${m.id}" inputmode="decimal" placeholder="0" value="${st.exact[m.id]}" aria-label="Iznos za ${m.name}"></div>`;
       }
       const n = st.shares[m.id] || 0;
       return html`<div class="row split-row ${n ? 'on' : ''}">${avatar(m, 32)}
@@ -145,12 +147,20 @@ export function openExpenseSheet({ group, expense = null }) {
 
   const rateFor = cur => (editing && expense.currency === cur && expense.rate) || group.rate || DEFAULT_RATE;
 
-  function prefillExact() {
+  /** Preračunava automatske iznose i osvežava samo ta polja (da kucanje ne izgubi fokus). */
+  function recalcExact() {
+    if (st.mode !== 'exact') return;
     const total = amount() || 0;
-    const ids = members.filter(m => st.selected.has(m.id));
-    if (!total || !ids.length || members.some(m => st.exact[m.id])) return;
-    const parts = allocate(total, ids.map(() => 1));
-    ids.forEach((m, i) => { st.exact[m.id] = toInput(parts[i], st.currency); });
+    const autos = members.filter(m => !manual.has(m.id) && st.selected.has(m.id));
+    const fixed = members.filter(m => manual.has(m.id)).map(m => Math.max(0, parseAmount(st.exact[m.id], st.currency) || 0));
+    const parts = fillRest(total, fixed, autos.length);
+    members.forEach(m => { if (!manual.has(m.id)) st.exact[m.id] = ''; });
+    autos.forEach((m, i) => { st.exact[m.id] = parts[i] ? toInput(parts[i], st.currency) : ''; });
+    sheet.body.querySelectorAll('[data-exact]').forEach(el => {
+      const id = el.dataset.exact;
+      el.classList.toggle('auto', !manual.has(id));
+      if (!manual.has(id)) el.value = st.exact[id];
+    });
   }
 
   function setCategory(k) {
@@ -167,14 +177,18 @@ export function openExpenseSheet({ group, expense = null }) {
     const t = e.target;
     if (t.dataset.f === 'amount') {
       st.amountStr = t.value;
-      if (st.mode === 'exact') renderStatus(); else renderSplit();
+      if (st.mode === 'exact') { recalcExact(); renderStatus(); } else renderSplit();
     } else if (t.dataset.f === 'title') {
       st.title = t.value;
       if (!st.categoryManual) setCategory(guessCategory(st.title));
     } else if (t.dataset.f === 'date') {
       st.date = t.value;
     } else if (t.dataset.exact) {
-      st.exact[t.dataset.exact] = t.value;
+      const id = t.dataset.exact;
+      st.exact[id] = t.value;
+      // upisan iznos je ručni; obrisano polje se vraća u automatsku podelu
+      if (t.value.trim()) manual.add(id); else manual.delete(id);
+      recalcExact();
       renderStatus();
     }
   });
@@ -183,8 +197,8 @@ export function openExpenseSheet({ group, expense = null }) {
   });
 
   bindSegments(sheet.body, {
-    cur: v => { st.currency = v; renderSplit(); },
-    mode: v => { st.mode = v; if (v === 'exact') prefillExact(); renderSplit(); },
+    cur: v => { st.currency = v; renderSplit(); recalcExact(); renderStatus(); },
+    mode: v => { st.mode = v; renderSplit(); recalcExact(); renderStatus(); },
   });
 
   delegate(sheet.body, {

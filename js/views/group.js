@@ -115,7 +115,7 @@ export function groupView({ id }) {
   function render() {
     const g = group();
     if (!g) {
-      setHTML(root, html`${navbar({ left: html`<button type="button" class="nav-back" data-act="back">${icons.back}<span>Putovanja</span></button>`, always: true })}
+      setHTML(root, html`${navbar({ left: html`<button type="button" class="nav-back" data-act="back">${icons.back}<span>Grupe</span></button>`, always: true })}
         <main class="page">${state.groupsLoaded ? html`<div class="empty"><div class="empty-icon">${icons.search}</div><h2>Grupa nije pronađena</h2><p>Možda je obrisana ili više nisi član.</p></div>` : html`<div class="spinner"></div>`}</main>`);
       setHTML(chrome, '');
       return;
@@ -131,7 +131,7 @@ export function groupView({ id }) {
 
     setHTML(root, html`
       ${navbar({
-        left: html`<button type="button" class="nav-back" data-act="back">${icons.back}<span>Putovanja</span></button>`,
+        left: html`<button type="button" class="nav-back" data-act="back">${icons.back}<span>Grupe</span></button>`,
         title: g.name,
         right: html`<button type="button" class="icon-btn" data-act="invite" aria-label="Pozovi prijatelje">${icons.share}</button><button type="button" class="icon-btn" data-act="settings" aria-label="Podešavanja">${icons.more}</button>`,
       })}

@@ -596,3 +596,25 @@ html.sheet-open .tabbar { filter: brightness(.92); }
 .view-tab { animation: fade-in .18s ease both; }
 :root { --tabbar-bg: rgba(249, 249, 249, .86); --tab-off: #8E8E93; }
 @media (prefers-color-scheme: dark) { :root { --tabbar-bg: rgba(22, 22, 24, .86); --tab-off: #8E8E93; } }
+
+/* „Iznosi”: automatski izračunat deo (ostatak podeljen na ostale) */
+.mini-input.auto { color: var(--label-2); }
+
+/* Okruglo „+” dole desno (početni ekran: novo putovanje) */
+.fab-round {
+  position: fixed; right: 20px; bottom: calc(24px + var(--sb)); z-index: 15;
+  width: 60px; height: 60px; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tint-fill); color: #fff;
+  box-shadow: 0 8px 24px rgba(36, 138, 61, .35), 0 2px 6px rgba(0, 0, 0, .1);
+  animation: fab-in .5s var(--ease) .1s both;
+  transition: transform .25s var(--ease);
+}
+.fab-round:active { transform: scale(.92); }
+.fab-round svg { width: 28px; height: 28px; stroke-width: 2.6; }
+html.has-tabbar .fab-round { bottom: calc(50px + 18px + var(--sb)); }
+
+/* Početni ekran: logo + ime aplikacije umesto naslova */
+.brand { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 0 4px; }
+.brand img { width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.brand .large-title { margin: 0; padding: 0; }

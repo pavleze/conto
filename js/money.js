@@ -87,3 +87,13 @@ export function allocate(total, weights) {
   for (let k = 0; rest > 0 && order.length; k++, rest--) out[order[k % order.length][1]]++;
   return out.map(v => v * sign);
 }
+
+/**
+ * Podela „Iznosi”: ručno upisani iznosi ostaju, a ostatak (total − zbir ručnih) se deli
+ * jednako na `autoCount` osoba. Ako ništa ne preostaje, automatski delovi su 0.
+ */
+export function fillRest(total, fixed, autoCount) {
+  const rest = total - fixed.reduce((a, b) => a + b, 0);
+  if (!(rest > 0) || !autoCount) return Array(autoCount).fill(0);
+  return allocate(rest, Array(autoCount).fill(1));
+}

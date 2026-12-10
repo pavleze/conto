@@ -9,7 +9,7 @@ export function joinView({ id }) {
   let root, off, group = null, choice = null, busy = false, error = null, alive = true;
 
   function render() {
-    const nav = navbar({ left: html`<button type="button" class="nav-back" data-act="home">${icons.back}<span>Putovanja</span></button>`, title: 'Poziv', always: true });
+    const nav = navbar({ left: html`<button type="button" class="nav-back" data-act="home">${icons.back}<span>Grupe</span></button>`, title: 'Poziv', always: true });
     if (error) {
       setHTML(root, html`${nav}<main class="page"><div class="empty"><div class="empty-icon">${icons.link}</div><h2>Link ne radi</h2><p>${error}</p></div></main>`);
       return;

@@ -153,3 +153,13 @@ test('mergeMembers: čuvanje podešavanja ne izbacuje nekog ko je ušao u međuv
   const out3 = mergeMembers(original, [{ ...a, uid: null }, b, c], [a, b, c]);
   assert.equal(out3[0].uid, null);
 });
+
+test('fillRest: ostatak posle ručno upisanih iznosa se deli jednako', async () => {
+  const { fillRest } = await import('../js/money.js');
+  assert.deepEqual(fillRest(10000, [4000], 3), [2000, 2000, 2000]);   // 100 €: Ana 40, troje po 20
+  assert.deepEqual(fillRest(1000, [0], 3), [334, 333, 333]);          // 0 za jednog, centi ne nestaju
+  assert.deepEqual(fillRest(5000, [3000, 2500], 2), [0, 0]);          // previše ručno: ostali 0
+  assert.deepEqual(fillRest(5000, [], 0), []);
+  const parts = fillRest(6500, [2000], 3);                            // RSD
+  assert.equal(2000 + parts.reduce((a, b) => a + b, 0), 6500);
+});

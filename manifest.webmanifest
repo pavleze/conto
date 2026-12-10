@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Conto",
   "short_name": "Conto",
-  "description": "Delite troškove na putovanjima. Evri i dinari, Smart Conto izmirenje.",
+  "description": "Delite troškove sa ekipom. Evri i dinari, Smart Conto izmirenje.",
   "lang": "sr-Latn",
   "start_url": "./",
   "scope": "./",
