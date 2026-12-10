@@ -10,7 +10,7 @@ import { isStandalone, isIOS } from '../platform.js';
 const HIDE_INSTALL = 'conto.hideInstall';
 
 export function homeView() {
-  let root, unsub, nav, off;
+  let root, chrome, unsub, nav, off, offChrome;
 
   function groupRow(g, s) {
     const names = [...g.members].sort((a, b) => (b.id === s.me?.id) - (a.id === s.me?.id)).map(m => (m.id === s.me?.id ? 'Ti' : m.name));
@@ -75,15 +75,19 @@ export function homeView() {
             <button type="button" class="btn btn-primary" data-act="new">${icons.plus}Novo putovanje</button>
           </div>`}
       </main>`);
+    // Okruglo „+” dole desno (kad ima grupa; prazan ekran ima svoje veliko dugme)
+    setHTML(chrome, groups.length ? html`<button type="button" class="fab-round" data-act="new" aria-label="Novo putovanje">${icons.plus}</button>` : '');
     nav?.update();
   }
 
   return {
-    mount(el) {
+    mount(el, chromeEl) {
       root = el;
+      chrome = chromeEl;
       nav = trackNavbar(root);
       render();
       unsub = subscribe(render);
+      offChrome = delegate(chrome, { new: () => openGroupSheet() });
       off = delegate(root, {
         open: t => go(`/g/${t.dataset.id}`),
         new: () => openGroupSheet(),
@@ -91,6 +95,6 @@ export function homeView() {
         'hide-install': () => { localStorage.setItem(HIDE_INSTALL, '1'); render(); },
       });
     },
-    unmount() { unsub?.(); nav?.destroy(); off?.(); },
+    unmount() { unsub?.(); nav?.destroy(); off?.(); offChrome?.(); },
   };
 }
