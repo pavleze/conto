@@ -596,3 +596,6 @@ html.sheet-open .tabbar { filter: brightness(.92); }
 .view-tab { animation: fade-in .18s ease both; }
 :root { --tabbar-bg: rgba(249, 249, 249, .86); --tab-off: #8E8E93; }
 @media (prefers-color-scheme: dark) { :root { --tabbar-bg: rgba(22, 22, 24, .86); --tab-off: #8E8E93; } }
+
+/* „Iznosi”: automatski izračunat deo (ostatak podeljen na ostale) */
+.mini-input.auto { color: var(--label-2); }
